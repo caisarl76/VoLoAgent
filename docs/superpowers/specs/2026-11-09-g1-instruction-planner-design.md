@@ -202,6 +202,12 @@ own (`policy_or_task_timeout`, including a policy stall past
    must report distinct reasons, so the planner can resume on VLM-side causes
    only. The outcomes don't change, only the reason strings. Check that nothing
    matches on the old strings (the handover monitors, tests, evidence readers).
+   Relabelling the existing strings is not enough.
+   `VLMFailureHandler.step` (`failure_handlers/vlm.py`) catches the exceptions
+   from the VLM call and returns `None`, so the monitor never sees the cause.
+   The monitor must record the cause itself. One way: its own `_bounded_call`,
+   which the handler calls, stores the exception before re-raising it.
+
    An exception raised by the monitor is end-only.
 
    Every other cause is end-only, even when the controller still reports
