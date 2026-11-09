@@ -1,0 +1,303 @@
+# G1 instruction planner — design (2026-11-09)
+
+Section 2 of the VoLo-on-G1 integration. It builds on the trash subtask skills
+from PR #11 (`configs/g1/trash-subtasks.example.yaml`).
+
+## Intent
+
+The operator types a plain instruction like "throw the apple away". The robot
+should then run the matching sequence of trained skills, while the operator
+stays in charge: the operator checks the plan before anything moves, and steps
+in whenever a skill fails.
+
+This is the first step toward a high-level manager that decides what the
+robot does next. Here the instruction always names the object. Once this works
+on the robot, the next step is instructions like "clean up the table", where
+the VLM looks at the camera to choose the object (a perception module for the
+high-level manager). That step is a separate project, but this one should not
+make it harder: the planner is a VLM call, so the camera image can be added to
+it later.
+
+## Goals
+
+1. **Plan.** Turn an instruction that names one of the five trained objects
+   into a four-skill plan, using a VLM:
+
+   `approach_brown_table` → `pick_<object>` → `turn_left_approach_trash_bin` → `put_in_trash_bin`
+
+   Example: "throw the apple away" uses `pick_apple`.
+2. **Refuse unknown objects.** If the instruction names an object that has no
+   pick skill (e.g. "throw the banana away"), refuse before the robot moves.
+3. **Confirm before moving.** Print the plan and wait for the operator to press
+   Enter before the robot moves.
+4. **Stop on failure.** When a skill fails, the robot stops and holds, and the
+   run waits for the operator. The operator then chooses one of:
+   - **Enter**: run the failed skill again, then continue with the rest of the plan.
+   - **`d`**: the operator marks the failed skill as done, and the run continues
+     with the next skill.
+   - **End the run.**
+5. **Prove it without the robot.**
+   - The planner, against the real VLM.
+   - The whole operator flow, against a stand-in (fake) executor in tests.
+   - The whole chain, in simulation.
+
+## Non-goals
+
+- Choosing the object from the camera ("clean up the table"). That is the next
+  project.
+- Automatic retries, or having the VLM choose a different skill after a
+  failure. Recovery is section 4.
+- Better failure detection. That is section 3. Here, "failed" means whatever
+  the harness already stops on: the 120 s manipulation deadline, a VLM
+  `failure` or `unavailable` verdict, a heartbeat loss, an executor restart, and
+  so on.
+- Interacting with objects in simulation. The simulation does not need a
+  table, objects or a bin.
+- Turning right. The bin is always on the left for this test.
+  `turn_right_approach_trash_bin` stays registered but is never planned.
+
+## Anti-goals
+
+Any of these makes the work a failure, even if the code runs:
+
+- The robot moves before the operator has pressed Enter on a printed plan.
+- A plan reaches the harness with a skill that is skipped, reordered or
+  unknown.
+- A wrong object reaches the robot unseen. The printed plan names the object
+  before Enter, so the operator can catch a wrong pick skill.
+- A skill the operator never confirmed (Enter or `d`) is treated as done after
+  a stop.
+- Changes to the shared skill-registry format, or to the native executor.
+
+## What exists today
+
+- **`execute --plan-file`** in `vlm_orchestrator/harness/g1/cli.py`:
+  - reads `{"version": 1, "skills": [{"skill_id", "params"}]}`;
+  - validates each call with `validate_skill_call`;
+  - runs the plan with `HarnessRunner.run_sequence`.
+- **One run is one session.** `_run_session` (`runner.py`) handles the whole run:
+  - claims the lease and runs the skills;
+  - on any `MissionInterrupted`, cancels and leaves a planner hold
+    (`_cancel_and_release`);
+  - releases the lease and returns `MissionResult` (completed, interrupted or
+    fault).
+
+  There is no retry and no resume today.
+- **Skill completion.** `_manipulate` asks the VLM completion monitor whether a
+  skill is done:
+  - `complete`: the skill pauses into a confirmed hold (`completion_action: hold`)
+    or resets standing.
+  - `failure` or `unavailable`: interrupts the run.
+  - The 120 s deadline also interrupts.
+- **Hold between skills.** A `hold` skill leaves `_held_execution` set, so the
+  next `start_manipulation` starts from that hold with the hands kept.
+- **Operator console.** `OperatorConsole` (`loop.py`) is the Enter-only console
+  used by the handover loop. On purpose, it never reads what was typed.
+- **VLM call.** `_vlm_call(args, profile)` builds an OpenAI-compatible call. The
+  local VLM server on :8301 currently serves Qwen3-VL-4B.
+
+## What was decided, and by whom
+
+| Decision | Source |
+|---|---|
+| First instruction is "throw the apple away"; plan is the four skills above | user |
+| Bin always on the left for the test | user |
+| Named-object instructions first; camera-chosen object ("clean up the table") afterwards | user |
+| Print the plan; operator presses Enter to start | user |
+| On a skill failure, stop and wait for the operator | user |
+| After the stop, Enter resumes at the failed skill (it does not restart the plan) | user |
+| Operator can mark a stopped skill done (`d`) and continue with the next one; this is also how the simulation moves past skills | user |
+| Simulation first, before the robot; no object interaction in simulation | user |
+| A skill that fails while running leaves the controller `PAUSED` (via `pause_manipulation`) instead of `INTERRUPTED` (via `cancel`), so Enter and `d` can start a new session without the controller keyboard | user (confirmed 2026-11-09, after the builder check found `INTERRUPTED` refuses `claim_control`) |
+| The code does not match the instruction's words against the pick skill (that would refuse synonyms like "mug"); the operator's check of the printed plan is the guard | my call |
+| In simulation, the hold between skills is the confirmed `PAUSED` hold after each stop and `d`; the monitor-`complete` hold path is covered by fake-executor tests | my call |
+| The planner is a text-only call to the existing VLM endpoint (:8301 today), through `_vlm_call` | my call |
+| The VLM returns the whole plan in the existing plan JSON format; code accepts it only if it is exactly the fixed four-skill shape, with a pick skill from the profile | my call |
+| The bin side is fixed to left in the planner's template, not made a setting | my call (YAGNI; add a setting when the bin moves) |
+| A new CLI subcommand, rather than new flags on `execute` | my call |
+| The accepted plan is written to the evidence directory as a plan file that `execute --plan-file` can rerun | my call |
+
+## Behaviour
+
+### Planning
+
+1. The VLM gets:
+   - the instruction;
+   - the registered skill ids and their prompts;
+   - the required shape of the plan.
+
+   It returns plan JSON, or a refusal.
+2. The code accepts the plan only if all of these hold:
+   - it parses as the existing plan schema;
+   - it has exactly four skills: `approach_brown_table`, then one `pick_*` skill
+     registered in the profile, then `turn_left_approach_trash_bin`, then
+     `put_in_trash_bin`;
+   - every `params` is empty.
+
+   Anything else is a refusal. That includes an unreachable VLM, malformed
+   JSON, a different shape, `turn_right_…`, and a skill that isn't registered.
+   A refusal exits non-zero before any RPC that moves the robot, and the
+   operator sees the reason.
+3. The planner prints the accepted plan: skill ids and their prompts, in order.
+
+### Running
+
+- The operator presses Enter to start, or ends the run without moving.
+- The skills run through the existing runner path (lease, heartbeat, monitor,
+  hold between skills, evidence). Nothing in this section changes how a single
+  skill runs.
+
+### Stop and resume
+
+Why the stop has to change: in the native controller (`harness_control.py`),
+`cancel` and `pause_manipulation` both go through `interrupt()`, which stops
+the policy and requests a planner hold at the measured joints with the hands
+kept. They differ only in the phase left behind:
+- `cancel` leaves `INTERRUPTED`. `claim_control` refuses that phase, and only
+  the controller keyboard's `i` clears it. In standing mode, `i` also
+  straightens the robot and opens the hands, so a held object would drop.
+- `pause_manipulation` leaves `PAUSED`, which `claim_control` and
+  `start_manipulation` accept, once the hold is confirmed.
+
+When a skill stops the run:
+
+1. If the controller phase is still `MANIPULATING`, the planner run sends
+   `pause_manipulation` instead of `cancel`. It waits for the confirmed hold,
+   then releases control. The controller is left `PAUSED`, holding with the
+   hands kept.
+
+   Any other stop leaves `INTERRUPTED` or `FAULT`: heartbeat or lease loss,
+   executor restart, a fault, a stop during `reset_standing`, or a pause whose
+   hold isn't confirmed. For those, the console offers only "end the run", and
+   says why.
+
+   This applies only to the planner subcommand. `execute`, `run`, `autopilot`
+   and `loop` keep `cancel`.
+2. The console prints which skill stopped, and why.
+3. The operator fixes the scene, then chooses:
+   - **Enter**: run the plan again, starting at the skill that stopped.
+   - **`d`**: run the plan again, starting at the skill after it. If the
+     stopped skill was the last one, the run is complete.
+   - **End**: finish the run. The result says which skills were done, which
+     skill stopped, and that the operator ended the run.
+
+Every stop, every operator choice, and the final result go in the evidence
+directory. A skill marked done with `d` must be recorded as operator-marked,
+never as monitor-confirmed.
+
+Ctrl-C keeps working as it does today.
+
+### Operator console
+
+`OperatorConsole` is Enter-only by design, so the planner needs a console that
+reads the typed line (empty, `d`, or a command to end the run). The builder
+decides whether to extend it or write a small separate one. The handover
+loop's behaviour must not change.
+
+## Constraints
+
+- **Native executor stays as it is.** Same RPCs, same registry format, same
+  profile YAML. The native side loads the same profile through
+  `harness_profile.py`, so the profile file must not gain new keys.
+- **Reuse the existing pieces:**
+  - plan schema and validation: `execute`, `validate_skill_call`;
+  - running the skills: `HarnessRunner.run_sequence`;
+  - the VLM call: `_vlm_call`.
+- **Resuming starts a new session.** Each resume after a stop is a new
+  `run_sequence` call, so a new lease and a new evidence subdirectory. One
+  top-level record ties the sessions of one instruction together.
+- **Resuming relies on the `PAUSED` stop.** A resumed session starts with
+  `_held_execution = None` and calls `start_manipulation` from the `PAUSED`
+  phase the stop left. The native code allows this:
+  - `claim_control` accepts `IDLE`, `COMPLETED`, `PAUSED` and `LOOP_FROZEN`;
+  - `start_manipulation` accepts `PAUSED` with a confirmed hold and an active
+    planner.
+
+  Check this against the native worktree the simulation runs. If the native
+  side behaves otherwise, stop and bring it back. Do not change the native side
+  inside this work.
+- **The fake executor must refuse what the real one refuses.** The fake
+  executor in `tests/test_g1_runner.py` accepts `claim_control` from any phase.
+  The planner's tests need a fake that refuses `claim_control` from
+  `INTERRUPTED` and `FAULT`, and moves to `PAUSED` on `pause_manipulation`.
+  Otherwise the resume tests pass while the robot refuses.
+- **Tests run without the robot and without the VLM.** Use the existing
+  fake-executor style in `tests/test_g1_runner.py` and `tests/test_g1_harness_e2e.py`.
+- **Run the tests with**
+  `PYTHONPATH=$PWD .worktrees/g1-autonomous-loop/.venv/bin/python -m pytest`.
+  VoLoAgent's root has no `.venv`.
+
+## Definition of done
+
+1. **Planner against the real VLM.** Run the planner on the :8301 VLM with
+   about ten instructions:
+   - each of the five objects ("throw the apple away" and so on);
+   - a few rephrasings ("put the cup in the bin", "get rid of the pill box");
+   - at least two untrained objects ("throw the banana away").
+
+   Every one must give the right plan or a refusal. Record the instructions, the
+   raw VLM replies and the outcomes under `docs/artifacts/`.
+2. **Operator flow against a fake executor**, as tests. Each of these must be
+   covered:
+   - plan printed, nothing sent before Enter;
+   - refusal sends nothing;
+   - a full plan completes;
+   - a forced failure in the second skill, then Enter, reruns that skill and
+     continues;
+   - a forced failure, then `d`, continues at the next skill and records it as
+     operator-marked;
+   - a forced failure, then end, finishes the run with the right record.
+   - a stop that leaves `INTERRUPTED` (e.g. a heartbeat loss) offers only "end
+     the run", and the fake refuses a new claim.
+3. **Simulation run.** Run "throw the apple away" in the SONIC MuJoCo
+   simulation with these parts:
+   - the native executor;
+   - the trash checkpoint, served by Isaac-GR00T's PolicyServer;
+   - the rendered head camera;
+   - the real VLM for both planning and completion.
+
+   No props are needed. The run must show:
+   - the plan confirmation;
+   - all four skills started in order, moved past with `d`;
+   - at least one Enter retry;
+   - a confirmed `PAUSED` hold after each stop, with the next skill starting
+     from it (hold confirmed in the events, hands not reset).
+
+   Also measure, from the simulator's state, how far and for how long the
+   `approach_brown_table` and `turn_left_approach_trash_bin` skills walk. Record
+   it, because VLA walking is unbounded by the harness (see the PR #11 README).
+   Earlier simulation runs show how to put the stack together:
+   - `docs/artifacts/g1_handover_20261021_s10_loop_sim/`
+   - `docs/artifacts/g1_handover_20261026_autonomous_loop_sim/`
+   - the 2026-10-02 bottle trials
+
+   Results go under `docs/artifacts/`.
+4. The robot run stays on the hardware list. It is not part of this work.
+
+## Left to the builder
+
+- The subcommand's name and flags, and the planner's prompt wording.
+- How the VLM's reply is parsed. It must be strict: no guessing at a half-valid
+  plan.
+- The console's command for ending the run.
+- A shorter `manipulation_deadline_s` for the simulation run, so each stopped
+  skill doesn't take 120 s. Set it through a simulation-only copy of the
+  profile, and have the native executor load the same copy, or the registry
+  checksums won't match.
+- How the planner learns which skill stopped. `MissionResult` doesn't record
+  it, so either count `skill_start` events or wrap `_execute_sequence`.
+- How the simulation stack is launched, following the earlier simulation
+  artifacts.
+
+## Known gaps
+
+- **Drop while carrying.** If the apple drops during
+  `turn_left_approach_trash_bin`, resuming would walk an empty hand to the bin.
+  For now the operator ends the run. A "go back to pick" option belongs to
+  recovery (section 4).
+- **Walking is unbounded.** The VLA walking skills stay unbounded on the robot
+  until a bound is decided. The simulation measurement informs that decision;
+  it doesn't make it.
+- **The VLM on simulated frames.** The completion monitor reading simulated
+  frames will mostly not say `complete`, because nothing is there. That is
+  expected, and it is why `d` exists in simulation.
