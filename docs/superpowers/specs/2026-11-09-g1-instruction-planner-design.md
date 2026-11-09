@@ -185,8 +185,24 @@ own (`policy_or_task_timeout`, including a policy stall past
 
 1. **The cause is on the explicit list of resumable causes:**
    - the planner's stop budget was reached;
-   - the completion monitor returned `failure` or `unavailable`;
-   - the monitor raised an error.
+   - the completion monitor returned `failure`;
+   - the completion monitor returned `unavailable` because of the VLM itself:
+     the call failed or timed out within the decision limit, or its reply
+     couldn't be parsed.
+
+   `unavailable` is not resumable when the cause is the input or identity.
+   Today `G1CompletionMonitor._check` returns `unavailable` for:
+   - a frame that is stale, repeated, past `camera_max_age_s`, or from another
+     execution (`stale_or_repeated_frame_or_execution`);
+   - an image that can't be decoded;
+   - a decision past `decision_expiry_s`.
+
+   Some of these share a reason string with VLM failures today
+   (`invalid_image_or_response`, `vlm_error_or_expired_decision`). The monitor
+   must report distinct reasons, so the planner can resume on VLM-side causes
+   only. The outcomes don't change, only the reason strings. Check that nothing
+   matches on the old strings (the handover monitors, tests, evidence readers).
+   An exception raised by the monitor is end-only.
 
    Every other cause is end-only, even when the controller still reports
    `MANIPULATING`. That includes:
@@ -232,9 +248,22 @@ When a skill stops the run:
    resumable stop):
    - **Enter**: run the plan again, starting at the skill that stopped.
    - **`d`**: run the plan again, starting at the skill after it. If the
-     stopped skill was the last one, the run is complete.
+     stopped skill was the last one, the run is complete. The robot is left in
+     the paused hold, and no standing reset is sent.
    - **End**: finish the run. The result says which skills were done, which
      skill stopped, and that the operator ended the run.
+4. **Recheck after the operator chooses.** The state may have changed while the
+   prompt was open. So after Enter or `d`, and before acting on it (including
+   `d` on the last skill, which starts no new session), the planner reads
+   `get_status` and compares it with the stop record. All of these must still
+   match:
+   - the same `runtime_id`, `execution_id` and `inference_epoch`;
+   - phase `PAUSED`;
+   - a fresh confirmed hold (`_fresh_hold`);
+   - no owner.
+
+   Any mismatch makes the stop end-only. The console says what changed, and the
+   run ends without being reported complete.
 
 Every stop, every operator choice, and the final result go in the evidence
 directory. A skill marked done with `d` must be recorded as operator-marked,
@@ -342,7 +371,13 @@ loop's behaviour must not change.
    - a resumed start refused with `NOT_READY` (busy) and then accepted
      succeeds within the bound; one that stays busy past the bound is end-only;
    - a failure after the plan index is set but before `skill_start` is logged
-     names the right skill.
+     names the right skill;
+   - the controller changes while the prompt is open (a restart, a fault, a
+     new execution, or an epoch change), then Enter, and separately `d` on the
+     last skill: both are end-only, and neither is reported complete;
+   - the monitor returns `unavailable` for a frame older than
+     `camera_max_age_s`, but within `decision_expiry_s`: end-only. A VLM call
+     error and a parse failure: resumable.
 3. **Simulation run.** Run "throw the apple away" in the SONIC MuJoCo
    simulation with these parts:
    - the native executor;
