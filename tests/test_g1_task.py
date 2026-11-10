@@ -77,8 +77,9 @@ def test_failure_then_d_continues_and_marks_operator(tmp_path):
 
 
 def test_failure_then_q_ends(tmp_path):
-    _, r, _ = go(tmp_path, "\nq\n", ["complete", "failure"])
+    _, r, out = go(tmp_path, "\nq\n", ["complete", "failure"])
     assert r.outcome == "ended" and "pick_apple" in r.reason
+    assert "robot left PAUSED in its hold at pick_apple; clear it from the controller" in out
 
 
 def test_end_only_stop_does_not_prompt(tmp_path):
@@ -88,6 +89,10 @@ def test_end_only_stop_does_not_prompt(tmp_path):
     fake, r, out = go(tmp_path, "\n", ["in_progress"], setup)
     assert r.outcome == "ended" and fake.calls.count("claim_control") == 1
     assert "Enter to retry" not in out
+    again = fake.client().request(
+        "claim_control", {"registry_sha256": fake.profile.registry_sha256}, session_id="new"
+    )
+    assert fake.phase == "INTERRUPTED" and again.error["code"] == "NOT_READY"
 
 
 def swap_client(fake, holder):
@@ -192,3 +197,29 @@ def test_bad_stop_margin_raises_before_anything(tmp_path, margin):
         run_task("x", fake.profile, fake.client, vlm(), ScriptedMonitor([]), tmp_path,
                  OperatorChoices(io.StringIO("\n"), io.StringIO()), stop_margin_s=margin)
     assert fake.calls == []
+
+
+class FakeTty(io.StringIO):
+    def isatty(self):
+        return True
+
+    def fileno(self):
+        return 42
+
+
+def test_tty_input_flushed_before_each_prompt(monkeypatch):
+    import termios
+    seen = []
+    monkeypatch.setattr(termios, "tcflush", lambda fd, how: seen.append((fd, how, "flush")))
+    out = io.StringIO()
+    console = OperatorChoices(FakeTty("x\n\n"), out)
+    out.write = lambda text: seen.append(("print", text)) or len(text)
+    assert console.ask("p", {"": "go"}) == "go"
+    assert seen == [(42, termios.TCIFLUSH, "flush"), ("print", "p"), ("print", "\n"),
+                    (42, termios.TCIFLUSH, "flush"), ("print", "p"), ("print", "\n")]
+
+
+def test_non_tty_input_is_not_flushed(monkeypatch):
+    import termios
+    monkeypatch.setattr(termios, "tcflush", lambda *a: pytest.fail("flushed"))
+    assert OperatorChoices(io.StringIO("\n"), io.StringIO()).ask("p", {"": "go"}) == "go"

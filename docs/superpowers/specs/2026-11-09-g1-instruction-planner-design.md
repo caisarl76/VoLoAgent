@@ -101,6 +101,8 @@ Any of these makes the work a failure, even if the code runs:
 - **VLM call.** `_vlm_call(args, profile)` builds an OpenAI-compatible call. The
   local VLM server on :8301 currently serves Qwen3-VL-4B.
 
+  Note (2026-11-10): the :8301 server (qwen3-vl-4b) rejects text-only requests, so the planner eval and the simulation used the H100 Qwen3.6-27B (tunnel :34002) with `--vlm-no-thinking`, per the user; see `docs/artifacts/g1_instruction_planner_20261109/README.md`.
+
 ## What was decided, and by whom
 
 | Decision | Source |
@@ -343,6 +345,8 @@ loop's behaviour must not change.
   VoLoAgent's root has no `.venv`.
 
 ## Definition of done
+
+Note (2026-11-10): the :8301 server (qwen3-vl-4b) rejects text-only requests, so the planner eval and the simulation used the H100 Qwen3.6-27B (tunnel :34002) with `--vlm-no-thinking`, per the user; see `docs/artifacts/g1_instruction_planner_20261109/README.md`.
 
 1. **Planner against the real VLM.** Run the planner on the :8301 VLM with
    about ten instructions:

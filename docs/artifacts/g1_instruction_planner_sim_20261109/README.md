@@ -76,7 +76,7 @@ VLM latency per completion check was 1.0–1.7 s.
 | Plan printed; nothing moved before Enter | **pass** | All 4 plan lines came before `Enter to start` (`driver-events.jsonl` console_line). Enter came 3.0 s after the prompt, and the first RPC (`claim_control`) 5 ms after Enter. Pelvis moved 2.4 mm during the wait (standing sway). One right-hand joint moved 0.37 rad in the first 0.6 s of the wait: the deploy's own post-startup hand ramp finishing (it began before the prompt, `ground-truth.jsonl`), with no harness RPC. The native phase was IDLE (`result.json` status_before). |
 | All four skills started in order | **pass** | `skill_start` across the 5 sessions: approach_brown_table, approach_brown_table (the retry), pick_apple, turn_left_approach_trash_bin, put_in_trash_bin. This matches `plan.json`. |
 | At least one Enter retry | **pass** | `task.jsonl` answers: start, retry, done, done, done, done. Session 2 restarted approach_brown_table. |
-| Every stop: `pause_manipulation`, then a confirmed PAUSED hold with the hands not reset, and the next session starts from that execution | **pass** | See the table below. All 5 sessions sent `pause_manipulation` and logged `status` PAUSED with `hold_confirmed` true 0.08–0.16 s later. `resume_check` problem was null each time, and the task's `recheck` was ok each time (4/4 used). Each next session's first status was PAUSED, hold confirmed, with the previous execution_id and epoch; its `start_manipulation` started from it. |
+| Every stop: `pause_manipulation`, then a confirmed PAUSED hold with the hands not reset, and the next session starts from that execution | **pass** | See the table below. All 5 sessions sent `pause_manipulation` and logged `status` PAUSED with `hold_confirmed` true 0.08–0.16 s later. `resume_check` problem was null each time, and the task's `recheck` was ok each time (5/5 used). Each next session's first status was PAUSED, hold confirmed, with the previous execution_id and epoch; its `start_manipulation` started from it. |
 | No `cancel` / `INTERRUPTED` on the resumable stops | **pass** | No `cancel` request, and no INTERRUPTED or FAULT status, in any session's `events.jsonl`. No falls: `automatic_resets` 0, pelvis height ≥ 0.778 m. |
 | Walking table | recorded | See below. |
 
@@ -143,6 +143,8 @@ In this empty scene, neither walking skill walks anywhere. Both spin in place, m
 - Nothing was pruned. The folder is about 9.4 MB.
 
 ## Reproduce
+
+Off-repo dependency: `task_sim_worker.py` imports `grounded_startup` and `scene_fixture` from `/home/jihun/work/.enpire-runtime/g1-bottle-sim-20261006`.
 
 ```
 # from the VoLoAgent root; GPU 0 needs about 8 GB free (policy 5.7 GB, SONIC and renderer about 2 GB)

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import contextlib
 import json
 import math
 from pathlib import Path
 import sys
+import termios
 import time
 from typing import Literal
 import uuid
@@ -19,14 +21,28 @@ MIN_STOP_MARGIN_S = 3.0
 
 
 class OperatorChoices:
-    """One synchronous line per question, exact match after strip(); EOF and Ctrl-C answer "end"."""
+    """One synchronous line per question, exact match after strip(); EOF and Ctrl-C answer "end".
+
+    On a terminal, keys typed while a skill ran are discarded before each prompt so a stale
+    Enter or d cannot answer a stop the operator has not read yet; piped input is untouched.
+    """
 
     def __init__(self, stream=None, out=None):
-        self._lines = iter(sys.stdin if stream is None else stream)
+        self._stream = sys.stdin if stream is None else stream
+        self._lines = iter(self._stream)
         self.out = sys.stdout if out is None else out
+
+    def _discard_typeahead(self):
+        stream = self._stream
+        try:
+            if hasattr(stream, "isatty") and stream.isatty():
+                termios.tcflush(stream.fileno(), termios.TCIFLUSH)
+        except (OSError, ValueError, termios.error):
+            pass
 
     def ask(self, prompt: str, answers: dict[str, str]) -> str:
         while True:
+            self._discard_typeahead()
             print(prompt, file=self.out, flush=True)
             try:
                 line = next(self._lines, None)
@@ -80,6 +96,9 @@ def run_task(
         (task_dir / "task.json").write_text(json.dumps(asdict(result), default=str, indent=2) + "\n")
         return result
 
+    def left_paused(skill):
+        return f"robot left PAUSED in its hold at {skill}; clear it from the controller"
+
     def ask(prompt, answers):
         answer = console.ask(prompt, answers)
         log("answer", prompt=prompt, answer=answer)
@@ -128,6 +147,7 @@ def run_task(
         answer = ask("Enter to retry, d to mark done, q to end",
                      {"": "retry", "d": "done", "q": "end"})
         if answer == "end":
+            print(left_paused(skill), file=console.out, flush=True)
             return finish("ended", f"operator ended at {skill}: {result.reason}")
         client, error = None, None
         try:
@@ -137,12 +157,15 @@ def run_task(
         except Exception as exc:
             log("recheck", ok=False, error=f"{type(exc).__name__}: {exc}")
             print(f"recheck failed at {skill}: {exc}; ending", file=console.out, flush=True)
+            print(left_paused(skill), file=console.out, flush=True)
             return finish("ended", f"recheck failed at {skill}: {exc}")
         finally:
             if client is not None:
-                client.close()
+                with contextlib.suppress(Exception):
+                    client.close()
         if error:
             print(f"recheck failed at {skill}: {error}; ending", file=console.out, flush=True)
+            print(left_paused(skill), file=console.out, flush=True)
             return finish("ended", f"recheck failed at {skill}: {error}")
         if answer == "done":
             marked.append(idx)

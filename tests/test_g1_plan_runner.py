@@ -167,6 +167,7 @@ def test_resume_reruns_failed_skill(tmp_path):
     fake, paused = _stopped(tmp_path)
     result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
     assert result.outcome == "completed"
+    assert "cancel" not in fake.calls
 
 
 def test_resume_retries_busy_start_within_bound(tmp_path):
@@ -180,11 +181,12 @@ def test_resume_busy_past_bound_is_end_only(tmp_path):
     fake, paused = _stopped(tmp_path)
     fake.busy_starts = 10**6
     result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
-    assert result.outcome != "completed" and result.paused is None
+    assert result.outcome != "completed" and result.paused is None and result.paused is None
+    assert fake.phase == "PAUSED" and fake.owner is None and "cancel" not in fake.calls
 
 
 def test_resume_with_changed_execution_is_end_only(tmp_path):
     fake, paused = _stopped(tmp_path)
     fake.epoch += 1
     result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
-    assert result.outcome != "completed"
+    assert result.outcome != "completed" and result.paused is None
