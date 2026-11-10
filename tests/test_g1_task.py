@@ -121,6 +121,9 @@ def test_failed_recheck_status_read_is_end_only(tmp_path, answer, script):
     assert r.outcome == "ended"
     assert any(e["event"] == "recheck" and e["ok"] is False for e in events(r))
     assert bad[0].closed and (r.task_dir / "task.json").exists()
+    assert f"robot state at {PLAN_IDS[len(script) - 1]} not confirmed (" in out.getvalue()
+    assert "; check the controller" in out.getvalue()
+    assert "robot left PAUSED" not in out.getvalue()
 
 
 def make_stream(fake, holder, bad, answer):
@@ -143,6 +146,9 @@ def test_controller_change_during_prompt_is_end_only(tmp_path, change, answer, s
     assert r.outcome == "ended"
     assert any(e["event"] == "recheck" and e["ok"] is False for e in events(r))
     assert "recheck failed at" in out and "; ending" in out
+    assert f"robot state at {PLAN_IDS[len(script) - 1]} not confirmed (" in out
+    assert "; check the controller" in out
+    assert "robot left PAUSED" not in out
 
 
 def test_session_failure_before_any_skill_initial(tmp_path):

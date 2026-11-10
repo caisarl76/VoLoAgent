@@ -157,7 +157,8 @@ def run_task(
         except Exception as exc:
             log("recheck", ok=False, error=f"{type(exc).__name__}: {exc}")
             print(f"recheck failed at {skill}: {exc}; ending", file=console.out, flush=True)
-            print(left_paused(skill), file=console.out, flush=True)
+            print(f"robot state at {skill} not confirmed ({exc}); check the controller",
+                  file=console.out, flush=True)
             return finish("ended", f"recheck failed at {skill}: {exc}")
         finally:
             if client is not None:
@@ -165,7 +166,8 @@ def run_task(
                     client.close()
         if error:
             print(f"recheck failed at {skill}: {error}; ending", file=console.out, flush=True)
-            print(left_paused(skill), file=console.out, flush=True)
+            print(f"robot state at {skill} not confirmed ({error}); check the controller",
+                  file=console.out, flush=True)
             return finish("ended", f"recheck failed at {skill}: {error}")
         if answer == "done":
             marked.append(idx)
