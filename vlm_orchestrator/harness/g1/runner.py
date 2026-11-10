@@ -14,9 +14,9 @@ from typing import Callable, Literal
 import uuid
 
 from .client import G1Client, RPCError
-from .contract import Execution, Lease, SkillCall
-from .monitor import G1CompletionMonitor
-from .registry import G1Profile, validate_skill_call
+from .contract import Execution, Lease, SkillCall, Status
+from .monitor import VLM_SIDE_UNAVAILABLE, G1CompletionMonitor
+from .registry import G1Profile, HarnessLimits, validate_skill_call
 
 
 @dataclass(frozen=True)
@@ -25,10 +25,43 @@ class MissionResult:
     outcome: Literal["completed", "interrupted", "fault"]
     reason: str
     evidence_dir: Path
+    stopped_index: int | None = None
+    paused: Execution | None = None
 
 
 class MissionInterrupted(RuntimeError):
     pass
+
+
+class ResumableStop(MissionInterrupted):
+    pass
+
+
+def fresh_hold(status: Status, limits: HarnessLimits) -> bool:
+    return bool(
+        status.controller_running
+        and status.hold_confirmed
+        and status.planner_reference_active is True
+        and status.telemetry_age_s is not None
+        and 0 <= status.telemetry_age_s <= limits.feedback_max_age_s
+    )
+
+
+def verify_paused(status: Status, paused: Execution, limits: HarnessLimits) -> str | None:
+    """None if status is the released, fresh PAUSED hold of `paused`, else the first mismatch."""
+    if status.runtime_id != paused.runtime_id:
+        return "runtime_id changed"
+    if status.execution_id != paused.execution_id:
+        return "execution_id changed"
+    if status.inference_epoch != paused.inference_epoch:
+        return "inference_epoch changed"
+    if status.phase != "PAUSED":
+        return f"phase is {status.phase}"
+    if not fresh_hold(status, limits):
+        return "hold is not fresh and confirmed"
+    if status.owner_session_id is not None:
+        return "control not released"
+    return None
 
 
 class HarnessRunner:
@@ -38,6 +71,9 @@ class HarnessRunner:
         client_factory: Callable[[], G1Client],
         monitor: G1CompletionMonitor | None,
         evidence_dir: Path,
+        *,
+        pause_on_stop: bool = False,
+        stop_margin_s: float = 5.0,
     ):
         self.profile, self.client_factory, self.monitor = (
             profile,
@@ -45,6 +81,7 @@ class HarnessRunner:
             monitor,
         )
         self.evidence_dir = Path(evidence_dir)
+        self.pause_on_stop, self.stop_margin_s = pause_on_stop, stop_margin_s
         self._log_lock = threading.Lock()
         self.locomotion_enabled = False
 
@@ -144,13 +181,7 @@ class HarnessRunner:
         return status
 
     def _fresh_hold(self, status):
-        return (
-            status.controller_running
-            and status.hold_confirmed
-            and status.planner_reference_active is True
-            and status.telemetry_age_s is not None
-            and 0 <= status.telemetry_age_s <= self.profile.limits.feedback_max_age_s
-        )
+        return fresh_hold(status, self.profile.limits)
 
     def _wait_paused_hold(self, execution, previous_index):
         deadline = time.monotonic() + self.profile.limits.planner_deadline_s
@@ -209,7 +240,11 @@ class HarnessRunner:
             self.monitor.skill = skill
         self.monitor.begin(execution, initial)
         self._log("skill_start", prompt=skill.prompt, **asdict(execution))
-        deadline = execution.started_at + self.profile.limits.manipulation_deadline_s
+        deadline = (
+            execution.started_at
+            + self.profile.limits.manipulation_deadline_s
+            - (self.stop_margin_s if self.pause_on_stop else 0)
+        )
         next_check = time.monotonic()
         pending = None
         decisions = queue.Queue(maxsize=1)
@@ -239,24 +274,18 @@ class HarnessRunner:
                 ):
                     raise MissionInterrupted("Stale completion decision")
                 if decision.outcome in {"failure", "unavailable"}:
-                    raise MissionInterrupted(
-                        decision.reason or "Operator inspection required"
-                    )
-                if decision.outcome == "complete":
-                    paused = self._rpc(
-                        "pause_manipulation", {"execution_id": execution.execution_id}
-                    )
-                    if (
-                        not isinstance(paused, Execution)
-                        or paused.phase != "PAUSED"
-                        or paused.runtime_id != execution.runtime_id
-                        or paused.execution_id != execution.execution_id
-                        or paused.inference_epoch <= execution.inference_epoch
-                    ):
-                        raise MissionInterrupted(
-                            "Pause did not acknowledge action invalidation"
+                    stop = (
+                        ResumableStop
+                        if self.pause_on_stop
+                        and (
+                            decision.outcome == "failure"
+                            or decision.reason in VLM_SIDE_UNAVAILABLE
                         )
-                    self._execution = paused
+                        else MissionInterrupted
+                    )
+                    raise stop(decision.reason or "Operator inspection required")
+                if decision.outcome == "complete":
+                    paused = self._pause(execution)
                     if skill.completion_action == "hold":
                         self._wait_paused_hold(paused, status.telemetry_index)
                         self._held_execution = paused
@@ -306,7 +335,46 @@ class HarnessRunner:
                         time.monotonic() + self.profile.limits.monitor_interval_s
                     )
             time.sleep(0.02)
+        if self.pause_on_stop:
+            raise ResumableStop("Planner stop budget reached")
         raise MissionInterrupted("Manipulation deadline exceeded")
+
+    def _pause(self, execution):
+        paused = self._rpc("pause_manipulation", {"execution_id": execution.execution_id})
+        if (
+            not isinstance(paused, Execution)
+            or paused.phase != "PAUSED"
+            or paused.runtime_id != execution.runtime_id
+            or paused.execution_id != execution.execution_id
+            or paused.inference_epoch <= execution.inference_epoch
+        ):
+            raise MissionInterrupted("Pause did not acknowledge action invalidation")
+        self._execution = paused
+        return paused
+
+    def _pause_for_resume(self) -> Execution | None:
+        try:
+            if not self._heartbeat_error.empty():
+                raise MissionInterrupted("heartbeat failed")
+            execution = self._execution
+            status = self._client.get_status()
+            if (
+                status.runtime_id != self._lease.runtime_id
+                or status.owner_session_id != self._session_id
+                or status.execution_id != execution.execution_id
+                or status.inference_epoch != execution.inference_epoch
+                or status.phase != "MANIPULATING"
+            ):
+                raise MissionInterrupted(f"not manipulating (phase {status.phase})")
+            paused = self._pause(execution)
+            self._wait_paused_hold(paused, status.telemetry_index)
+            if not self._heartbeat_error.empty():
+                raise MissionInterrupted("heartbeat failed")
+            self._held_execution = paused
+            return paused
+        except Exception as exc:
+            self._log("pause_for_resume_failed", reason=str(exc))
+            return None
 
     def _cancel_and_release(self):
         if self._lease is None:
@@ -353,7 +421,8 @@ class HarnessRunner:
         return self._run_session(calls, self._execute_sequence)
 
     def _execute_sequence(self, calls):
-        for call in calls:
+        for i, call in enumerate(calls):
+            self._stopped_index = i
             if call.skill_id in self.profile.skills:
                 self._manipulate(call)
             else:
@@ -387,10 +456,12 @@ class HarnessRunner:
         self._mission_dir.mkdir(parents=True, exist_ok=False)
         self._client, self._lease, self._execution = self.client_factory(), None, None
         self._held_execution = None
+        self._stopped_index = None
         self._status_key = None
         self._stop, self._heartbeat_error = threading.Event(), queue.Queue()
         heartbeat = None
         outcome, reason = "fault", "Mission did not start"
+        paused = None
         self._log(
             "mission_start",
             session_id=self._session_id,
@@ -442,10 +513,23 @@ class HarnessRunner:
             )
         except (MissionInterrupted, KeyboardInterrupt) as exc:
             outcome, reason = "interrupted", str(exc) or "Operator cancelled"
+            if self.pause_on_stop and isinstance(exc, ResumableStop):
+                paused = self._pause_for_resume()
         except Exception as exc:
             outcome, reason = "fault", str(exc)
         finally:
             self._cancel_and_release()
+            if paused is not None:
+                # Release failures are swallowed above; only a fresh read proves the hold.
+                try:
+                    problem = verify_paused(
+                        self._client.get_status(), paused, self.profile.limits
+                    )
+                except Exception as exc:
+                    problem = str(exc)
+                self._log("resume_check", problem=problem)
+                if problem is not None:
+                    paused = None
             self._stop.set()
             if heartbeat:
                 heartbeat.join(1.5)
@@ -455,6 +539,8 @@ class HarnessRunner:
             outcome,
             reason,
             self._mission_dir,
+            None if outcome == "completed" else self._stopped_index,
+            paused,
         )
         self._log("mission_result", **asdict(result))
         (self._mission_dir / "result.json").write_text(
