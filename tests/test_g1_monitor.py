@@ -3,12 +3,15 @@ import importlib
 import importlib.util
 import io
 import json
+from dataclasses import replace
+import time
 
 from PIL import Image
 import pytest
 
 from vlm_orchestrator.harness.g1.contract import Execution, ObservationSnapshot
-from vlm_orchestrator.harness.g1.registry import SkillDefinition
+from vlm_orchestrator.harness.g1.monitor import VLM_SIDE_UNAVAILABLE
+from vlm_orchestrator.harness.g1.registry import HarnessLimits, SkillDefinition
 
 
 def snapshot(frame, now=1.0, epoch=2, execution="mission"):
@@ -145,3 +148,87 @@ def decode_initial():
     import numpy as np
 
     return np.zeros((4, 4, 3), np.uint8)
+
+
+@pytest.mark.parametrize("raw", [RuntimeError("API down"), "bad-json", "[]"])
+def test_vlm_call_failure_is_vlm_side(raw):
+    m, _ = monitor([raw])
+    d = m.check(snapshot("one"))
+    assert (d.outcome, d.reason) == ("unavailable", "vlm_error")
+    assert d.reason in VLM_SIDE_UNAVAILABLE
+
+
+def test_late_reply_is_expired_decision_not_vlm_side():
+    def late(clock):
+        clock[0] += 10.1
+        return COMPLETE
+
+    m, _ = monitor([late])
+    d = m.check(snapshot("one"))
+    assert (d.outcome, d.reason) == ("unavailable", "expired_decision")
+    assert d.reason not in VLM_SIDE_UNAVAILABLE
+
+
+def test_frame_past_camera_age_but_within_decision_expiry_is_input_side():
+    m, clock = monitor([COMPLETE])
+    clock[0] = 1.6  # 0.6 s old: > camera_max_age_s 0.5, < decision_expiry_s 10
+    d = m.check(snapshot("one", 1.0))
+    assert d.outcome == "unavailable" and d.reason not in VLM_SIDE_UNAVAILABLE
+
+
+def test_message_build_failure_before_vlm_call_is_monitor_error(monkeypatch):
+    m, _ = monitor([COMPLETE])  # stub would be consumed if called
+    calls = []
+    m.vlm_call_fn = lambda *a: calls.append(a) or COMPLETE
+    # the handler captured the bound _image_message at construction
+    monkeypatch.setattr(
+        m._handler,
+        "_build_check_message",
+        lambda *a, **k: (_ for _ in ()).throw(ValueError("encode")),
+    )
+    d = m.check(snapshot("one"))
+    assert (d.outcome, d.reason) == ("unavailable", "monitor_error")
+    assert d.reason not in VLM_SIDE_UNAVAILABLE and calls == []
+
+
+def test_undecodable_image_is_input_side():
+    m, _ = monitor([COMPLETE])
+    bad = replace(snapshot("one"), jpeg_rgb_b64=base64.b64encode(b"not a jpeg").decode())
+    d = m.check(bad)
+    assert (d.outcome, d.reason) == ("unavailable", "invalid_image")
+
+
+def slow_monitor(deadline_s):
+    cls = importlib.import_module("vlm_orchestrator.harness.g1.monitor").G1CompletionMonitor
+    clock = [1.0]
+
+    def vlm(*args):
+        time.sleep(0.5)
+        return COMPLETE
+
+    m = cls(
+        SkillDefinition("bottle", "exact trained prompt", "Bottle released on table"),
+        vlm,
+        lambda: clock[0],
+        HarnessLimits(
+            camera_max_age_s=20.0, monitor_deadline_s=deadline_s, decision_expiry_s=10.0
+        ),
+    )
+    m.begin(
+        Execution("boot", "mission", "bottle", "MANIPULATING", 2, 1.0, None),
+        snapshot("initial", 0.9),
+    )
+    return m, clock
+
+
+def test_vlm_deadline_timeout_is_vlm_error():
+    m, _ = slow_monitor(0.2)  # frame fresh on the fake clock; VLM deadline binds
+    d = m.check(snapshot("one"))
+    assert (d.outcome, d.reason) == ("unavailable", "vlm_error")
+
+
+def test_decision_lifetime_timeout_is_expired_decision():
+    m, clock = slow_monitor(10.0)
+    clock[0] = 1.0 + 9.8  # 0.2 s of decision lifetime left binds
+    d = m.check(snapshot("one"))
+    assert (d.outcome, d.reason) == ("unavailable", "expired_decision")
