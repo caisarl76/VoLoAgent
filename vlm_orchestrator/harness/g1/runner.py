@@ -417,8 +417,10 @@ class HarnessRunner:
     def run(self, call: SkillCall) -> MissionResult:
         return self.run_sequence([call])
 
-    def run_sequence(self, calls: list[SkillCall]) -> MissionResult:
-        return self._run_session(calls, self._execute_sequence)
+    def run_sequence(
+        self, calls: list[SkillCall], resume_from: Execution | None = None
+    ) -> MissionResult:
+        return self._run_session(calls, self._execute_sequence, resume_from)
 
     def _execute_sequence(self, calls):
         for i, call in enumerate(calls):
@@ -444,7 +446,7 @@ class HarnessRunner:
     def _validate_executor(self, status):
         pass
 
-    def _run_session(self, calls, execute):
+    def _run_session(self, calls, execute, resume_from=None):
         if not calls or len(calls) > 64:
             raise ValueError("Sequence requires 1 to 64 skills")
         for call in calls:
@@ -504,6 +506,7 @@ class HarnessRunner:
             )
             if not isinstance(self._lease, Lease):
                 raise ValueError("Expected control lease")
+            self._held_execution = resume_from
             heartbeat = threading.Thread(target=self._heartbeat, daemon=True)
             heartbeat.start()
             completed_reason = execute(calls)

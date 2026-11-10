@@ -148,3 +148,43 @@ def test_verify_paused(change):
         assert verify_paused(status, paused, fake.profile.limits) is None
     else:
         assert verify_paused(replace(status, **change), paused, fake.profile.limits)
+
+
+def _stopped(tmp_path):
+    fake, first = run(tmp_path, ScriptedMonitor(["complete", "failure"]))
+    assert first.paused is not None
+    return fake, first.paused
+
+
+def _resume(fake, tmp_path):
+    return HarnessRunner(
+        fake.profile, fake.client, ScriptedMonitor([]), tmp_path / "r",
+        pause_on_stop=True,
+    )
+
+
+def test_resume_reruns_failed_skill(tmp_path):
+    fake, paused = _stopped(tmp_path)
+    result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
+    assert result.outcome == "completed"
+
+
+def test_resume_retries_busy_start_within_bound(tmp_path):
+    fake, paused = _stopped(tmp_path)
+    fake.busy_starts = 3
+    result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
+    assert result.outcome == "completed"
+
+
+def test_resume_busy_past_bound_is_end_only(tmp_path):
+    fake, paused = _stopped(tmp_path)
+    fake.busy_starts = 10**6
+    result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
+    assert result.outcome != "completed" and result.paused is None
+
+
+def test_resume_with_changed_execution_is_end_only(tmp_path):
+    fake, paused = _stopped(tmp_path)
+    fake.epoch += 1
+    result = _resume(fake, tmp_path).run_sequence(TRASH_PLAN[1:], resume_from=paused)
+    assert result.outcome != "completed"
