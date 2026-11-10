@@ -1,0 +1,16 @@
+{
+  "execution_id": "259d3c9ba093441fb87ff71416a737e0",
+  "outcome": "interrupted",
+  "reason": "The apple is not visible in the scene, making the subgoal impossible to complete from the current state.",
+  "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/beb390330bfa47feaf0c4a5c0a2780e6",
+  "stopped_index": 0,
+  "paused": {
+    "runtime_id": "7aaba96f0f8a443a960e59fb5ceb7d30",
+    "execution_id": "259d3c9ba093441fb87ff71416a737e0",
+    "skill_id": "pick_apple",
+    "phase": "PAUSED",
+    "inference_epoch": 7,
+    "started_at": 1119616.723160226,
+    "reason": null
+  }
+}

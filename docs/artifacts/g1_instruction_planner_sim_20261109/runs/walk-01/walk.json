@@ -1,0 +1,48 @@
+[
+  {
+    "skill": "approach_brown_table",
+    "session": "driver",
+    "execution_id": "455c43b33eaf4d0bb05a5509ef54bfdd",
+    "duration_s": 25.14,
+    "path_m": 1.883,
+    "net_m": 0.353,
+    "yaw_change_deg": -686.2,
+    "yaw_turned_left_deg": 8.2,
+    "yaw_turned_right_deg": -694.4,
+    "samples": 494,
+    "drift_after_hold_m": null,
+    "start_xy": [
+      0.033,
+      -0.05
+    ],
+    "end_xy": [
+      0.266,
+      0.216
+    ],
+    "height_min_m": 0.773,
+    "automatic_resets": 0
+  },
+  {
+    "skill": "turn_left_approach_trash_bin",
+    "session": "driver",
+    "execution_id": "71bf4c79a0c84b10b613776e8bb886e6",
+    "duration_s": 25.1,
+    "path_m": 2.373,
+    "net_m": 0.245,
+    "yaw_change_deg": -935.6,
+    "yaw_turned_left_deg": 16.9,
+    "yaw_turned_right_deg": -952.5,
+    "samples": 493,
+    "drift_after_hold_m": null,
+    "start_xy": [
+      0.25,
+      0.218
+    ],
+    "end_xy": [
+      0.125,
+      0.429
+    ],
+    "height_min_m": 0.763,
+    "automatic_resets": 0
+  }
+]

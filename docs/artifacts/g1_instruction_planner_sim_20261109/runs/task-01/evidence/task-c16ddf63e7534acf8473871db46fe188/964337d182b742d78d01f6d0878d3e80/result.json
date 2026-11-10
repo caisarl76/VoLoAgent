@@ -1,0 +1,16 @@
+{
+  "execution_id": "c02828275ced4c66844115a2e527f0b0",
+  "outcome": "interrupted",
+  "reason": "Planner stop budget reached",
+  "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/964337d182b742d78d01f6d0878d3e80",
+  "stopped_index": 0,
+  "paused": {
+    "runtime_id": "7aaba96f0f8a443a960e59fb5ceb7d30",
+    "execution_id": "c02828275ced4c66844115a2e527f0b0",
+    "skill_id": "turn_left_approach_trash_bin",
+    "phase": "PAUSED",
+    "inference_epoch": 9,
+    "started_at": 1119621.201020977,
+    "reason": null
+  }
+}

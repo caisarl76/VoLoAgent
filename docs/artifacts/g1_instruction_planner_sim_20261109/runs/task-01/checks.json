@@ -1,0 +1,273 @@
+{
+  "1_plan_then_enter": {
+    "plan_lines": [
+      "0. approach_brown_table  approach brown table",
+      "1. pick_apple  pick the apple",
+      "2. turn_left_approach_trash_bin  turn left and approach the trash bin",
+      "3. put_in_trash_bin  put it in to the trash bin",
+      "Enter to start, q to end"
+    ],
+    "start_prompt_at": 1119603.815730034,
+    "enter_at": 1119606.815824778,
+    "first_rpc_at": 1119606.820795069,
+    "first_rpc_after_enter": true,
+    "pelvis_moved_while_waiting_m": 0.0024,
+    "hand_joints_changed_while_waiting_rad": 0.3667,
+    "pass_": true
+  },
+  "2_skills_in_order": {
+    "skill_starts": [
+      "approach_brown_table",
+      "approach_brown_table",
+      "pick_apple",
+      "turn_left_approach_trash_bin",
+      "put_in_trash_bin"
+    ],
+    "plan": [
+      "approach_brown_table",
+      "pick_apple",
+      "turn_left_approach_trash_bin",
+      "put_in_trash_bin"
+    ],
+    "pass_": true
+  },
+  "3_enter_retry": {
+    "answers": [
+      "start",
+      "retry",
+      "done",
+      "done",
+      "done",
+      "done"
+    ],
+    "retries": 1,
+    "pass_": true
+  },
+  "4_paused_stops": {
+    "stops": [
+      {
+        "session": "e91414285b184e84a937e164b300b596",
+        "skill": "approach_brown_table",
+        "execution_id": "0c3e890ef4e44524850bc7efa99b28e0",
+        "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be stationary on the floor with no progress made toward the goal.",
+        "pause_sent": true,
+        "paused_hold_confirmed": true,
+        "resume_check_problem": null,
+        "paused_execution": "0c3e890ef4e44524850bc7efa99b28e0",
+        "hand_joint_change_pause_to_hold_rad": 0.2004,
+        "right_hand_q_before_pause": [
+          0.002,
+          -0.037,
+          -0.045,
+          0.034,
+          0.04,
+          0.086,
+          0.365
+        ],
+        "right_hand_q_at_hold": [
+          0.002,
+          -0.038,
+          -0.044,
+          0.032,
+          0.038,
+          0.028,
+          0.165
+        ],
+        "next_session_first_status": {
+          "phase": "PAUSED",
+          "execution_id": "0c3e890ef4e44524850bc7efa99b28e0",
+          "inference_epoch": 3,
+          "hold_confirmed": true
+        },
+        "next_starts_from_this_hold": true,
+        "hand_joint_change_hold_to_next_start_rad": 0.0197,
+        "pass_": true
+      },
+      {
+        "session": "9e18f08e9adc486195f24b9056f71d22",
+        "skill": "approach_brown_table",
+        "execution_id": "b935705c416f44e1bc45f6297d16a6bb",
+        "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be on an empty floor. The subgoal cannot be completed from this state.",
+        "pause_sent": true,
+        "paused_hold_confirmed": true,
+        "resume_check_problem": null,
+        "paused_execution": "b935705c416f44e1bc45f6297d16a6bb",
+        "hand_joint_change_pause_to_hold_rad": 0.0016,
+        "right_hand_q_before_pause": [
+          0.002,
+          -0.039,
+          -0.038,
+          0.024,
+          0.032,
+          0.021,
+          0.052
+        ],
+        "right_hand_q_at_hold": [
+          0.001,
+          -0.038,
+          -0.037,
+          0.022,
+          0.031,
+          0.02,
+          0.051
+        ],
+        "next_session_first_status": {
+          "phase": "PAUSED",
+          "execution_id": "b935705c416f44e1bc45f6297d16a6bb",
+          "inference_epoch": 5,
+          "hold_confirmed": true
+        },
+        "next_starts_from_this_hold": true,
+        "hand_joint_change_hold_to_next_start_rad": 0.0032,
+        "pass_": true
+      },
+      {
+        "session": "beb390330bfa47feaf0c4a5c0a2780e6",
+        "skill": "pick_apple",
+        "execution_id": "259d3c9ba093441fb87ff71416a737e0",
+        "reason": "The apple is not visible in the scene, making the subgoal impossible to complete from the current state.",
+        "pause_sent": true,
+        "paused_hold_confirmed": true,
+        "resume_check_problem": null,
+        "paused_execution": "259d3c9ba093441fb87ff71416a737e0",
+        "hand_joint_change_pause_to_hold_rad": 0.0011,
+        "right_hand_q_before_pause": [
+          0.001,
+          -0.034,
+          -0.033,
+          0.015,
+          0.026,
+          0.013,
+          0.044
+        ],
+        "right_hand_q_at_hold": [
+          0.001,
+          -0.034,
+          -0.032,
+          0.014,
+          0.026,
+          0.012,
+          0.043
+        ],
+        "next_session_first_status": {
+          "phase": "PAUSED",
+          "execution_id": "259d3c9ba093441fb87ff71416a737e0",
+          "inference_epoch": 7,
+          "hold_confirmed": true
+        },
+        "next_starts_from_this_hold": true,
+        "hand_joint_change_hold_to_next_start_rad": 0.0025,
+        "pass_": true
+      },
+      {
+        "session": "964337d182b742d78d01f6d0878d3e80",
+        "skill": "turn_left_approach_trash_bin",
+        "execution_id": "c02828275ced4c66844115a2e527f0b0",
+        "reason": "Planner stop budget reached",
+        "pause_sent": true,
+        "paused_hold_confirmed": true,
+        "resume_check_problem": null,
+        "paused_execution": "c02828275ced4c66844115a2e527f0b0",
+        "hand_joint_change_pause_to_hold_rad": 0.0428,
+        "right_hand_q_before_pause": [
+          0.013,
+          -0.699,
+          -0.699,
+          0.998,
+          1.498,
+          0.997,
+          1.494
+        ],
+        "right_hand_q_at_hold": [
+          0.014,
+          -0.701,
+          -0.699,
+          0.997,
+          1.498,
+          0.996,
+          1.494
+        ],
+        "next_session_first_status": {
+          "phase": "PAUSED",
+          "execution_id": "c02828275ced4c66844115a2e527f0b0",
+          "inference_epoch": 9,
+          "hold_confirmed": true
+        },
+        "next_starts_from_this_hold": true,
+        "hand_joint_change_hold_to_next_start_rad": 0.0164,
+        "pass_": true
+      },
+      {
+        "session": "fcaac442e0654e0294a27dc91c9d3ae3",
+        "skill": "put_in_trash_bin",
+        "execution_id": "1f3e239826404ccc916cc6bb9bb364db",
+        "reason": "The robot's grippers are empty and no trash bin is visible in the scene, making it impossible to complete the subgoal 'put it in to the trash bin'.",
+        "pause_sent": true,
+        "paused_hold_confirmed": true,
+        "resume_check_problem": null,
+        "paused_execution": "1f3e239826404ccc916cc6bb9bb364db",
+        "hand_joint_change_pause_to_hold_rad": 0.0128,
+        "right_hand_q_before_pause": [
+          0.017,
+          -0.698,
+          -0.696,
+          0.994,
+          1.49,
+          0.994,
+          1.485
+        ],
+        "right_hand_q_at_hold": [
+          0.018,
+          -0.701,
+          -0.696,
+          0.993,
+          1.49,
+          0.992,
+          1.485
+        ],
+        "pass_": true
+      }
+    ],
+    "task_rechecks_ok": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "pass_": true
+  },
+  "5_no_cancel_or_interrupted": {
+    "cancel_requests": [],
+    "interrupted_or_fault_status": [],
+    "pass_": true
+  },
+  "task_result": {
+    "outcome": "completed",
+    "reason": "put_in_trash_bin marked done by operator",
+    "skills": [
+      "approach_brown_table",
+      "pick_apple",
+      "turn_left_approach_trash_bin",
+      "put_in_trash_bin"
+    ],
+    "operator_marked": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "sessions": [
+      "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/e91414285b184e84a937e164b300b596",
+      "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/9e18f08e9adc486195f24b9056f71d22",
+      "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/beb390330bfa47feaf0c4a5c0a2780e6",
+      "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/964337d182b742d78d01f6d0878d3e80",
+      "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/fcaac442e0654e0294a27dc91c9d3ae3"
+    ],
+    "task_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188"
+  },
+  "falls": {
+    "automatic_resets": 0,
+    "pelvis_height_min_m": 0.778
+  }
+}

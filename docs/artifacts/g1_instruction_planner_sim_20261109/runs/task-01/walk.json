@@ -1,0 +1,71 @@
+[
+  {
+    "skill": "approach_brown_table",
+    "session": "e91414285b184e84a937e164b300b596",
+    "execution_id": "0c3e890ef4e44524850bc7efa99b28e0",
+    "duration_s": 1.69,
+    "path_m": 0.036,
+    "net_m": 0.008,
+    "yaw_change_deg": 1.8,
+    "yaw_turned_left_deg": 2.5,
+    "yaw_turned_right_deg": -0.7,
+    "samples": 33,
+    "drift_after_hold_m": 0.003,
+    "start_xy": [
+      -0.012,
+      0.029
+    ],
+    "end_xy": [
+      -0.007,
+      0.036
+    ],
+    "height_min_m": 0.784,
+    "automatic_resets": 0
+  },
+  {
+    "skill": "approach_brown_table",
+    "session": "9e18f08e9adc486195f24b9056f71d22",
+    "execution_id": "b935705c416f44e1bc45f6297d16a6bb",
+    "duration_s": 1.67,
+    "path_m": 0.022,
+    "net_m": 0.004,
+    "yaw_change_deg": 1.4,
+    "yaw_turned_left_deg": 1.8,
+    "yaw_turned_right_deg": -0.5,
+    "samples": 32,
+    "drift_after_hold_m": 0.003,
+    "start_xy": [
+      -0.01,
+      0.033
+    ],
+    "end_xy": [
+      -0.011,
+      0.036
+    ],
+    "height_min_m": 0.785,
+    "automatic_resets": 0
+  },
+  {
+    "skill": "turn_left_approach_trash_bin",
+    "session": "964337d182b742d78d01f6d0878d3e80",
+    "execution_id": "c02828275ced4c66844115a2e527f0b0",
+    "duration_s": 25.17,
+    "path_m": 2.883,
+    "net_m": 0.323,
+    "yaw_change_deg": -149.2,
+    "yaw_turned_left_deg": 489.0,
+    "yaw_turned_right_deg": -638.2,
+    "samples": 493,
+    "drift_after_hold_m": 0.088,
+    "start_xy": [
+      -0.015,
+      0.033
+    ],
+    "end_xy": [
+      0.307,
+      0.024
+    ],
+    "height_min_m": 0.778,
+    "automatic_resets": 0
+  }
+]
