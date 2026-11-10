@@ -1,0 +1,192 @@
+import io
+import json
+
+import pytest
+
+from g1_native_fake import NativeFake, ScriptedMonitor, trash_profile
+from vlm_orchestrator.harness.g1.client import RPCError
+from vlm_orchestrator.harness.g1.task import OperatorChoices, run_task
+
+PLAN_IDS = [
+    "approach_brown_table", "pick_apple", "turn_left_approach_trash_bin", "put_in_trash_bin"
+]
+APPLE = json.dumps({"version": 1, "skills": [{"skill_id": i, "params": {}} for i in PLAN_IDS]})
+
+
+def vlm(reply=None):
+    return lambda system, user: reply or APPLE
+
+
+def events(r):
+    return [json.loads(l) for l in (r.task_dir / "task.jsonl").read_text().splitlines()]
+
+
+def go(tmp_path, answers, script=(), setup=None, reply=None, factory=None):
+    fake = NativeFake(trash_profile())
+    out = io.StringIO()
+    stream = answers(fake) if callable(answers) else io.StringIO(answers)
+    if setup:
+        setup(fake)
+    r = run_task(
+        "put the apple in the bin", fake.profile, factory or fake.client, vlm(reply),
+        ScriptedMonitor(list(script)), tmp_path, OperatorChoices(stream, out),
+    )
+    return fake, r, out.getvalue()
+
+
+def feed(*steps):
+    """Each step is (before, answer); before() runs just before the answer is yielded."""
+    def make(fake):
+        def gen():
+            for before, answer in steps:
+                if before:
+                    before(fake)
+                yield answer + "\n"
+        return gen()
+    return make
+
+
+def test_plan_printed_nothing_sent_before_enter(tmp_path):
+    fake, r, out = go(tmp_path, "q\n")
+    assert r.outcome == "ended" and fake.calls == []
+    assert all(i in out for i in PLAN_IDS)
+
+
+def test_refusal_sends_nothing(tmp_path):
+    fake, r, _ = go(tmp_path, "\n", reply='{"refuse": "x"}')
+    assert r.outcome == "refused" and fake.calls == []
+    assert not (r.task_dir / "plan.json").exists()
+
+
+def test_full_plan_completes(tmp_path):
+    _, r, _ = go(tmp_path, "\n")
+    assert r.outcome == "completed" and r.operator_marked == []
+
+
+def test_failure_then_enter_reruns_failed_skill(tmp_path):
+    fake, r, _ = go(tmp_path, "\n\n", ["complete", "failure"])
+    assert r.outcome == "completed"
+    assert fake.calls.count("start_manipulation") == 5
+    assert [e["index"] for e in events(r) if e["event"] == "stop"] == [1]
+
+
+def test_failure_then_d_continues_and_marks_operator(tmp_path):
+    _, r, _ = go(tmp_path, "\nd\n", ["complete", "failure"])
+    assert r.outcome == "completed" and r.operator_marked == [1]
+    assert json.loads((r.task_dir / "task.json").read_text())["operator_marked"] == [1]
+
+
+def test_failure_then_q_ends(tmp_path):
+    _, r, _ = go(tmp_path, "\nq\n", ["complete", "failure"])
+    assert r.outcome == "ended" and "pick_apple" in r.reason
+
+
+def test_end_only_stop_does_not_prompt(tmp_path):
+    def setup(fake):
+        fake.on_call = lambda m: setattr(fake, "fail_heartbeat", True) if m == "start_manipulation" else None
+
+    fake, r, out = go(tmp_path, "\n", ["in_progress"], setup)
+    assert r.outcome == "ended" and fake.calls.count("claim_control") == 1
+    assert "Enter to retry" not in out
+
+
+def swap_client(fake, holder):
+    class Bad:
+        closed = False
+
+        def get_status(self):
+            raise RPCError("TRANSPORT", "lost")
+
+        def close(self):
+            Bad.closed = True
+
+    holder[0] = lambda: Bad()
+    return Bad
+
+
+@pytest.mark.parametrize("answer,script", [("", ["complete", "failure"]), ("d", ["complete"] * 3 + ["failure"])])
+def test_failed_recheck_status_read_is_end_only(tmp_path, answer, script):
+    holder, bad = [None], []
+    fake = NativeFake(trash_profile())
+    out = io.StringIO()
+    r = run_task(
+        "x", fake.profile, lambda: holder[0](), vlm(), ScriptedMonitor(script), tmp_path,
+        OperatorChoices(make_stream(fake, holder, bad, answer), out),
+    )
+    assert r.outcome == "ended"
+    assert any(e["event"] == "recheck" and e["ok"] is False for e in events(r))
+    assert bad[0].closed and (r.task_dir / "task.json").exists()
+
+
+def make_stream(fake, holder, bad, answer):
+    holder[0] = fake.client
+    return feed((None, ""), (lambda f: bad.append(swap_client(f, holder)), answer))(fake)
+
+
+CHANGES = {
+    "runtime": lambda f: setattr(f, "runtime_id", "other"),
+    "fault": lambda f: setattr(f, "phase", "FAULT"),
+    "epoch": lambda f: setattr(f, "epoch", f.epoch + 1),
+    "execution": lambda f: setattr(f, "execution_id", "new"),
+}
+
+
+@pytest.mark.parametrize("change", CHANGES)
+@pytest.mark.parametrize("answer,script", [("", ["complete", "failure"]), ("d", ["complete"] * 3 + ["failure"])])
+def test_controller_change_during_prompt_is_end_only(tmp_path, change, answer, script):
+    _, r, _ = go(tmp_path, feed((None, ""), (CHANGES[change], answer)), script)
+    assert r.outcome == "ended"
+
+
+def test_session_failure_before_any_skill_initial(tmp_path):
+    fake, r, _ = go(tmp_path, feed((lambda f: setattr(f, "owner", "other"), "")))
+    assert r.outcome == "ended" and "stopped_index" not in r.reason
+    assert (r.task_dir / "task.json").exists()
+
+
+def test_session_failure_before_any_skill_resumed(tmp_path):
+    refuse = lambda f: setattr(f, "refuse", {"claim_control": "NOT_READY"})
+    fake, r, _ = go(tmp_path, feed((None, ""), (refuse, "")), ["complete", "failure"])
+    assert r.outcome == "ended" and "stopped_index" not in r.reason
+    assert (r.task_dir / "task.json").exists()
+
+
+def test_unexpected_text_reprompts(tmp_path):
+    _, r, _ = go(tmp_path, "x\nD\n\n")
+    assert r.outcome == "completed"
+
+
+def test_eof_at_start_ends_without_rpc(tmp_path):
+    fake, r, _ = go(tmp_path, "")
+    assert r.outcome == "ended" and fake.calls == []
+
+
+def test_eof_at_resume_leaves_pause(tmp_path):
+    fake, r, _ = go(tmp_path, "\n", ["complete", "failure"])
+    assert r.outcome == "ended" and fake.phase == "PAUSED" and "cancel" not in fake.calls
+
+
+def interrupt():
+    raise KeyboardInterrupt
+    yield
+
+
+def test_ctrl_c_at_prompt_ends(tmp_path):
+    fake, r, _ = go(tmp_path, lambda f: interrupt())
+    assert r.outcome == "ended" and fake.calls == []
+
+    def one_then_interrupt(f):
+        yield "\n"
+        raise KeyboardInterrupt
+
+    fake, r, _ = go(tmp_path, one_then_interrupt, ["complete", "failure"])
+    assert r.outcome == "ended" and fake.phase == "PAUSED" and "cancel" not in fake.calls
+
+
+@pytest.mark.parametrize("margin", [2.9, 120.0, float("nan")])
+def test_bad_stop_margin_raises_before_anything(tmp_path, margin):
+    fake = NativeFake(trash_profile())
+    with pytest.raises(ValueError):
+        run_task("x", fake.profile, fake.client, vlm(), ScriptedMonitor([]), tmp_path,
+                 OperatorChoices(io.StringIO("\n"), io.StringIO()), stop_margin_s=margin)
+    assert fake.calls == []

@@ -1,0 +1,151 @@
+"""Operator flow for one instruction: plan, confirm, run in sessions, retry or mark done on a stop."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import json
+import math
+from pathlib import Path
+import sys
+import time
+from typing import Literal
+import uuid
+
+from .planner import PlanRefused, plan_file, plan_instruction
+from .registry import G1Profile
+from .runner import HarnessRunner, verify_paused
+
+MIN_STOP_MARGIN_S = 3.0
+
+
+class OperatorChoices:
+    """One synchronous line per question, exact match after strip(); EOF and Ctrl-C answer "end"."""
+
+    def __init__(self, stream=None, out=None):
+        self._lines = iter(sys.stdin if stream is None else stream)
+        self.out = sys.stdout if out is None else out
+
+    def ask(self, prompt: str, answers: dict[str, str]) -> str:
+        while True:
+            print(prompt, file=self.out, flush=True)
+            try:
+                line = next(self._lines, None)
+            except KeyboardInterrupt:
+                return "end"
+            if line is None:
+                return "end"
+            if line.strip() in answers:
+                return answers[line.strip()]
+
+
+@dataclass
+class TaskResult:
+    outcome: Literal["completed", "ended", "refused"]
+    reason: str
+    skills: list[str]
+    operator_marked: list[int]
+    sessions: list[str]
+    task_dir: Path
+
+
+def run_task(
+    instruction: str,
+    profile: G1Profile,
+    client_factory,
+    vlm_call,
+    monitor,
+    evidence_dir: Path,
+    console: OperatorChoices,
+    stop_margin_s: float = 5.0,
+) -> TaskResult:
+    if not (
+        math.isfinite(stop_margin_s)
+        and MIN_STOP_MARGIN_S <= stop_margin_s < profile.limits.manipulation_deadline_s
+    ):
+        raise ValueError(
+            f"stop_margin_s must be in [{MIN_STOP_MARGIN_S}, manipulation_deadline_s)"
+        )
+    task_dir = evidence_dir / f"task-{uuid.uuid4().hex}"
+    task_dir.mkdir(parents=True, exist_ok=False)
+    skills: list[str] = []
+    marked: list[int] = []
+    sessions: list[str] = []
+
+    def log(event, **fields):
+        with (task_dir / "task.jsonl").open("a") as f:
+            f.write(json.dumps({"event": event, "t": time.time(), **fields}, default=str) + "\n")
+
+    def finish(outcome, reason):
+        result = TaskResult(outcome, reason, skills, marked, sessions, task_dir)
+        (task_dir / "task.json").write_text(json.dumps(asdict(result), default=str, indent=2) + "\n")
+        return result
+
+    def ask(prompt, answers):
+        answer = console.ask(prompt, answers)
+        log("answer", prompt=prompt, answer=answer)
+        return answer
+
+    try:
+        calls = plan_instruction(instruction, profile, vlm_call)
+    except PlanRefused as exc:
+        log("refused", reason=str(exc), kind=exc.kind)
+        print(f"Refused: {exc}", file=console.out, flush=True)
+        return finish("refused", str(exc))
+    skills.extend(c.skill_id for c in calls)
+    (task_dir / "plan.json").write_text(json.dumps(plan_file(calls), indent=2) + "\n")
+    log("plan", skills=skills)
+    for i, c in enumerate(calls):
+        prompt = profile.skills[c.skill_id].prompt if c.skill_id in profile.skills else ""
+        print(f"{i}. {c.skill_id}  {prompt}".rstrip(), file=console.out, flush=True)
+    if ask("Enter to start, q to end", {"": "start", "q": "end"}) == "end":
+        return finish("ended", "operator ended before start")
+
+    start, resume = 0, None
+    while True:
+        runner = HarnessRunner(
+            profile, client_factory, monitor, task_dir,
+            pause_on_stop=True, stop_margin_s=stop_margin_s,
+        )
+        result = runner.run_sequence(calls[start:], resume)
+        sessions.append(str(result.evidence_dir))
+        log("session", outcome=result.outcome, reason=result.reason,
+            stopped_index=result.stopped_index, evidence_dir=str(result.evidence_dir))
+        if result.outcome == "completed":
+            return finish("completed", result.reason)
+        if result.stopped_index is None:
+            log("stop", index=None, reason=result.reason)
+            print(f"Session failed before any skill: {result.reason} (end-only)",
+                  file=console.out, flush=True)
+            return finish("ended", f"session failed before any skill: {result.reason}")
+        idx = start + result.stopped_index
+        skill = calls[idx].skill_id
+        resumable = result.paused is not None
+        log("stop", index=idx, skill=skill, reason=result.reason, resumable=resumable)
+        print(f"{skill} stopped: {result.reason} ({'resumable' if resumable else 'end-only'})",
+              file=console.out, flush=True)
+        if not resumable:
+            return finish("ended", f"{skill} stopped (end-only): {result.reason}")
+        answer = ask("Enter to retry, d to mark done, q to end",
+                     {"": "retry", "d": "done", "q": "end"})
+        if answer == "end":
+            return finish("ended", f"operator ended at {skill}: {result.reason}")
+        client, error = None, None
+        try:
+            client = client_factory()
+            error = verify_paused(client.get_status(), result.paused, profile.limits)
+            log("recheck", ok=error is None, **({"error": error} if error else {}))
+        except Exception as exc:
+            log("recheck", ok=False, error=f"{type(exc).__name__}: {exc}")
+            return finish("ended", f"recheck failed at {skill}: {exc}")
+        finally:
+            if client is not None:
+                client.close()
+        if error:
+            return finish("ended", f"recheck failed at {skill}: {error}")
+        if answer == "done":
+            marked.append(idx)
+            log("operator_marked", index=idx, skill=skill)
+            if idx == len(calls) - 1:
+                return finish("completed", f"{skill} marked done by operator")
+            idx += 1
+        start, resume = idx, result.paused
