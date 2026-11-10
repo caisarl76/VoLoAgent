@@ -31,16 +31,18 @@ def main():
     ap.add_argument("--vlm-model", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--profile", default="configs/g1/trash-subtasks.example.yaml")
+    ap.add_argument("--no-thinking", action="store_true")
     ap.add_argument("--timeout", type=float, default=60.0)
     args = ap.parse_args()
     profile = load_profile(Path(args.profile))
     api = OpenAI(api_key="local", base_url=args.vlm_base_url, timeout=args.timeout, max_retries=0)
     captured = {}
+    extra = {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}} if args.no_thinking else {}
 
     def vlm_call(system, content):
         captured["raw"] = None
         r = chat_create(
-            api, model=args.vlm_model, temperature=0.0,
+            api, model=args.vlm_model, temperature=0.0, **extra,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": content}],
         )
         captured["raw"] = r.choices[0].message.content

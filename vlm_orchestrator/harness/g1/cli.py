@@ -37,6 +37,12 @@ def _vlm_call(args, profile):
         max_retries=0,
     )
 
+    extra = (
+        {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
+        if getattr(args, "vlm_no_thinking", False)
+        else {}
+    )
+
     def vlm_call(system, content):
         response = chat_create(
             api,
@@ -46,6 +52,7 @@ def _vlm_call(args, profile):
                 {"role": "user", "content": content},
             ],
             temperature=0.0,
+            **extra,
         )
         return response.choices[0].message.content
 
@@ -78,6 +85,7 @@ def main(argv=None):
         p.add_argument("--vlm-base-url", required=True)
         p.add_argument("--vlm-model", required=True)
         p.add_argument("--vlm-api-key")
+        p.add_argument("--vlm-no-thinking", action="store_true", help="ask a reasoning server to skip thinking")
     task.add_argument("--evidence-dir", type=Path, default=Path("results/g1-harness"))
     task.add_argument("--stop-margin-s", type=float, default=5.0)
     loop = sub.add_parser("loop", help="run the autonomous handover loop (operator console: Enter)")

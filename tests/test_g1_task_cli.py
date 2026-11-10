@@ -1,3 +1,4 @@
+import argparse
 import io
 import json
 
@@ -58,3 +59,21 @@ def test_task_command_q_at_start_sends_nothing(monkeypatch, tmp_path):
     fake = setup(monkeypatch, PLAN, "q\n")
     assert run("task", tmp_path, "--evidence-dir", str(tmp_path)) == 1
     assert fake.calls == []
+
+
+@pytest.mark.parametrize("flag", [False, True])
+def test_vlm_no_thinking_sets_extra_body_only_when_asked(monkeypatch, flag):
+    sent = {}
+
+    def fake_chat_create(client, **kwargs):
+        sent.update(kwargs)
+        msg = type("M", (), {"content": "ok"})()
+        return type("R", (), {"choices": [type("C", (), {"message": msg})()]})()
+
+    monkeypatch.setattr(cli, "chat_create", fake_chat_create)
+    args = argparse.Namespace(vlm_base_url="http://x/v1", vlm_model="m", vlm_api_key=None)
+    if flag:
+        args.vlm_no_thinking = True
+    cli._vlm_call(args, trash_profile())("sys", "usr")
+    expected = {"chat_template_kwargs": {"enable_thinking": False}}
+    assert sent.get("extra_body") == (expected if flag else None)
