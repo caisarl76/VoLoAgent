@@ -88,7 +88,8 @@ def test_message_build_failure_before_vlm_call_is_monitor_error(monkeypatch):
     m, _ = monitor([COMPLETE])          # stub would be consumed if called
     calls = []
     m.vlm_call_fn = lambda *a: calls.append(a) or COMPLETE
-    monkeypatch.setattr(m, "_image_message", lambda *a, **k: (_ for _ in ()).throw(ValueError("encode")))
+    # the handler captured the bound _image_message at construction (vlm.py:344)
+    monkeypatch.setattr(m._handler, "_build_check_message", lambda *a, **k: (_ for _ in ()).throw(ValueError("encode")))
     d = m.check(snapshot("one"))
     assert (d.outcome, d.reason) == ("unavailable", "monitor_error")
     assert d.reason not in VLM_SIDE_UNAVAILABLE and calls == []
