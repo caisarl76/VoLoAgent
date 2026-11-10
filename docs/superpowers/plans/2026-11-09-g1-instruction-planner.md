@@ -96,18 +96,34 @@ def test_undecodable_image_is_input_side():
 Run: `PYTHONPATH=$PWD .worktrees/g1-autonomous-loop/.venv/bin/python -m pytest tests/test_g1_monitor.py -v`
 Expected: the four new tests FAIL (`ImportError` for `VLM_SIDE_UNAVAILABLE`, or wrong reason). The existing tests PASS.
 
+Also add these two tests. Both build `G1CompletionMonitor` directly, with `HarnessLimits(camera_max_age_s=20.0, monitor_deadline_s=..., decision_expiry_s=10.0)`, and a VLM stub that sleeps 0.5 s in real time before replying `COMPLETE`:
+
+```python
+def test_vlm_deadline_timeout_is_vlm_error():
+    # monitor_deadline_s=0.2 binds; frame is fresh on the fake clock
+    ...
+    assert (d.outcome, d.reason) == ("unavailable", "vlm_error")
+
+def test_decision_lifetime_timeout_is_expired_decision():
+    # monitor_deadline_s=10.0; clock = received_at + 9.8, so 0.2 s of decision lifetime binds
+    ...
+    assert (d.outcome, d.reason) == ("unavailable", "expired_decision")
+```
+
 - [ ] **Step 3: Implement**
   - **`_bounded_call`.** Before re-raising, set `self.call_error = exc` for each of these:
     - "Previous VLM call still running";
-    - "VLM call deadline exceeded";
+    - a queue timeout, **but only when the VLM deadline was the binding limit**, that is, when `monitor_deadline_s <= self._call_deadline - now` at the time the wait was computed;
     - an exception raised by `vlm_call_fn`;
     - the non-JSON-object `ValueError`.
 
-    Do **not** set it for "Image decision expired" (`remaining <= 0`): that is the frame's age, so it is input-side.
+    Do **not** set it in two cases, because both mean the frame's decision expired:
+    - "Image decision expired" (`remaining <= 0`);
+    - a queue timeout where the decision lifetime was the binding limit.
   - **`_check`.**
     - Set `self.call_error = None` where `raw_response` is reset.
     - Decode the image (`decode_image(snapshot)`) in its own `try` **before** `self._handler.step`. A `ValueError`/`OSError`/`TypeError` from the decode gives `invalid_image`; one from `step` gives `invalid_response`.
-    - After `step`: if `self.call_error is not None`, the reason is `vlm_error`. Otherwise, if the decision is late or `raw_response is None`, it is `expired_decision`.
+    - After `step`, expiry takes precedence. If the decision is late (`now - received_at > decision_expiry_s`), the reason is `expired_decision`. Otherwise, if `self.call_error is not None`, it is `vlm_error`. Otherwise, if `raw_response is None`, it is `expired_decision`.
     - Initialise `call_error = None` in `__init__`.
   - **Leave the subclasses alone.** `HandoverMonitor` and `RearmMonitor` override `_check`. Don't change them.
 
@@ -136,7 +152,14 @@ git commit -s -m "feat(g1): monitor reports VLM-side and input-side unavailable 
 - Consumes: `VLM_SIDE_UNAVAILABLE` (Task 1).
 - Produces, in `runner.py`:
   - `class ResumableStop(MissionInterrupted)`.
-  - `MissionResult` gains two defaulted fields: `stopped_index: int | None = None` and `paused: Execution | None = None`. When `paused` is not `None`, the stop is resumable.
+  - `MissionResult` gains two defaulted fields: `stopped_index: int | None = None` and `paused: Execution | None = None`. When `paused` is not `None`, the stop is resumable. It is set only after cleanup has released control **and** a final `get_status` passes `verify_paused`.
+  - `verify_paused(status: Status, paused: Execution, limits: HarnessLimits) -> str | None`, at module level. It returns `None` if the state matches, and otherwise a short reason naming the first mismatch. It checks:
+    - `runtime_id`, `execution_id` and `inference_epoch` equal `paused`'s;
+    - `phase == "PAUSED"`;
+    - `fresh_hold(status, limits)`;
+    - `owner_session_id is None`.
+
+    Task 5 reuses it for the post-prompt recheck.
   - `HarnessRunner.__init__(self, profile, client_factory, monitor, evidence_dir, *, pause_on_stop: bool = False, stop_margin_s: float = 5.0)`.
   - `fresh_hold(status: Status, limits: HarnessLimits) -> bool`, at module level. `HarnessRunner._fresh_hold` delegates to it.
   - `stopped_index` is the index into the `calls` passed to `run_sequence` of the skill being attempted when the run stopped. It is set before each skill starts.
@@ -147,6 +170,8 @@ git commit -s -m "feat(g1): monitor reports VLM-side and input-side unavailable 
     - `native_deadline_s: float | None`;
     - `busy_starts: int` (that many `start_manipulation` calls are refused with `NOT_READY`);
     - `fail_heartbeat: bool`;
+    - `refuse: dict[str, str]`: method → error code, returned for that method until it is removed;
+    - `on_call: Callable[[str], None] | None`: called with the method name before the fake handles it, so a test can change the state at an exact RPC;
     - `calls: list[str]`.
 
     `.client()` returns a `FakeClient` with `get_status`, `observe`, `request` and `close`.
@@ -186,6 +211,18 @@ git commit -s -m "feat(g1): monitor reports VLM-side and input-side unavailable 
   - `test_monitor_exception_is_end_only`: a monitor whose `check` raises gives `result.paused is None`.
   - `test_stopped_index_names_skill_failing_before_skill_start`: `ScriptedMonitor([], begin_error_at=1)` gives `result.stopped_index == 1`.
   - `test_default_runner_still_cancels`: `pause_on_stop=False` with a `failure` script gives `"cancel" in fake.calls` and `result.paused is None`.
+  - `test_release_failure_is_not_resumable`: script `["complete", "failure"]` with `fake.refuse = {"release_control": "NOT_READY"}`. This gives `result.paused is None`.
+  - `test_hold_lost_during_cleanup_is_not_resumable`: `on_call` sets `hold_confirmed = False` (the status reads it) when `release_control` arrives. This gives `result.paused is None`.
+  - `test_verify_paused`, parametrized. A matching status gives `None`. Each of these gives a non-`None` reason:
+    - another `runtime_id`;
+    - another `execution_id`;
+    - another `inference_epoch`;
+    - `phase` `"FAULT"`;
+    - `hold_confirmed=False`;
+    - `telemetry_age_s` above `feedback_max_age_s`;
+    - `owner_session_id` set.
+
+    Build the statuses with `dataclasses.replace` on a `NativeFake` status.
 
 - [ ] **Step 2: Run the tests and check that they fail**
 
@@ -204,7 +241,9 @@ Expected: FAIL (`TypeError` on `pause_on_stop`, missing `stopped_index`).
     5. the heartbeat-error check again.
 
     On success, set `self._held_execution = paused` and return `paused`. Any failed check or exception logs `pause_for_resume_failed` and returns `None`.
-  - **`_run_session`.** In the `except` branch, when `self.pause_on_stop and isinstance(exc, ResumableStop)`, call `_pause_for_resume()` before `finally`. Then `_cancel_and_release` sees the held execution and only releases. Set `MissionResult.paused` from that call's return.
+  - **`_run_session`.** In the `except` branch, when `self.pause_on_stop and isinstance(exc, ResumableStop)`, call `_pause_for_resume()` before `finally`. Then `_cancel_and_release` sees the held execution and only releases.
+
+    In `finally`, after `_cancel_and_release` and before `self._client.close()`, read `get_status()`. Set `MissionResult.paused` to the paused execution only if `verify_paused(status, paused, limits) is None`. Any exception there means `paused = None`. Log the result as `resume_check`. `_cancel_and_release` swallows a release failure and can cancel a lost hold, so this final read is what proves the stop can be resumed.
 
 - [ ] **Step 4: Run the tests and check that they pass**
 
@@ -227,10 +266,9 @@ git commit -s -m "feat(g1): runner can stop a skill in a verified, resumable pau
 - Test: `tests/test_g1_plan_runner.py`
 
 **Interfaces:**
-- Consumes: `NativeFake`, `ScriptedMonitor`, `trash_profile`, `TRASH_PLAN` and `MissionResult.paused` (Task 2).
+- Consumes: `NativeFake`, `ScriptedMonitor`, `trash_profile`, `TRASH_PLAN`, `MissionResult.paused` and `verify_paused` (Task 2).
 - Produces:
   - `HarnessRunner.run_sequence(self, calls, resume_from: Execution | None = None) -> MissionResult`, and `_run_session(self, calls, execute, resume_from=None)`.
-  - `verify_paused(status: Status, paused: Execution, limits: HarnessLimits) -> str | None`, at module level in `runner.py`. It returns `None` if the state matches, and otherwise a short reason naming the first mismatch.
 
 - [ ] **Step 1: Write the failing tests**
   - `test_resume_reruns_failed_skill`:
@@ -240,26 +278,10 @@ git commit -s -m "feat(g1): runner can stop a skill in a verified, resumable pau
   - `test_resume_retries_busy_start_within_bound`: after a resumable stop, `fake.busy_starts = 3`. The resume completes.
   - `test_resume_busy_past_bound_is_end_only`: `fake.busy_starts = 10**6`. The resume `outcome != "completed"`, and its `paused is None`.
   - `test_resume_with_changed_execution_is_end_only`: after the stop, `fake.epoch += 1`. The resume is not completed.
-  - `test_verify_paused`, parametrized. A matching status gives `None`. Each of these gives a non-`None` reason:
-    - another `runtime_id`;
-    - another `execution_id`;
-    - another `inference_epoch`;
-    - `phase` `"FAULT"`;
-    - `hold_confirmed=False`;
-    - `telemetry_age_s` above `feedback_max_age_s`;
-    - `owner_session_id` set.
-
-    Build the statuses with `dataclasses.replace` on a `NativeFake` status.
-
-- [ ] **Step 2: Run the tests and check that they fail.** Same command as Task 2, restricted to these test names. Expected: FAIL (`TypeError` on `resume_from`, `ImportError` for `verify_paused`).
+- [ ] **Step 2: Run the tests and check that they fail.** Same command as Task 2, restricted to these test names. Expected: FAIL (`TypeError` on `resume_from`).
 
 - [ ] **Step 3: Implement**
   - **`_run_session`.** After a successful `claim_control`, set `self._held_execution = resume_from`. `_start_manipulation`'s existing bounded `NOT_READY` retry and its `_check_paused` / `_fresh_hold` checks then apply.
-  - **`verify_paused`.** It checks:
-    - `runtime_id`, `execution_id` and `inference_epoch` equal `paused`'s;
-    - `phase == "PAUSED"`;
-    - `fresh_hold(status, limits)`;
-    - `owner_session_id is None`.
 
 - [ ] **Step 4: Run the tests and check that they pass.** Use the full Task 2 command. Expected: all PASS.
 
@@ -280,7 +302,8 @@ git commit -s -m "feat(g1): runner resumes a plan from a recorded paused executi
 
 **Interfaces:**
 - Produces:
-  - `class PlanRefused(Exception)`. `str(exc)` is the reason shown to the operator.
+  - `class PlanRefused(Exception)`, with `__init__(self, reason: str, kind: Literal["model", "transport", "parse", "shape", "blank"])`. `str(exc)` is the reason shown to the operator. `exc.kind` says where the refusal came from: the VLM's own `{"refuse": ...}` reply, the call failing, a reply that isn't one JSON object, a plan with the wrong shape, or a blank instruction.
+  - `parse_plan_reply(text: str) -> object`. It parses the **whole** reply, after stripping whitespace, with `json.loads`. As the one exception, it accepts a reply that is exactly one complete Markdown fence (```` ```json ```` or ```` ``` ````, then the JSON, then ```` ``` ````) with nothing before or after it. Any other text raises `PlanRefused(kind="parse")`. Do not use `vlm.api.parse_json`: it pulls JSON out of surrounding prose.
   - `PLANNER_SYSTEM: str`, the system prompt. Its wording is the builder's choice. It must list every registered skill id with its prompt, require the reply `{"version": 1, "skills": [...]}`, and ask for `{"refuse": "<reason>"}` when the named object has no pick skill.
   - `plan_instruction(instruction: str, profile: G1Profile, vlm_call: Callable[[str, str], str]) -> list[SkillCall]`. The user content is the instruction text only, with no image.
   - `accept_plan(data: object, profile: G1Profile) -> list[SkillCall]`. It validates the shape and raises `PlanRefused` otherwise.
@@ -289,7 +312,8 @@ git commit -s -m "feat(g1): runner resumes a plan from a recorded paused executi
 - [ ] **Step 1: Write the failing tests.** Use `configs/g1/trash-subtasks.example.yaml` and a stub `vlm_call` that records `(system, content)` and returns a canned reply.
   - `test_apple_instruction_gives_four_skill_plan`: the reply is the apple plan JSON, and the result's ids are `["approach_brown_table", "pick_apple", "turn_left_approach_trash_bin", "put_in_trash_bin"]`.
   - `test_fenced_json_reply_is_accepted`: the same plan wrapped in a ```` ```json ```` fence is accepted.
-  - `test_refuse_reply_raises_with_reason`: `{"refuse": "no banana skill"}` raises `PlanRefused` matching `"no banana skill"`.
+  - `test_refuse_reply_raises_with_reason`: `{"refuse": "no banana skill"}` raises `PlanRefused` matching `"no banana skill"`, with `kind == "model"`.
+  - `test_prose_around_valid_plan_is_refused`, parametrized: the reply is either `"I cannot safely do this. " + APPLE_JSON` or `APPLE_JSON + " Hope this helps."`. Each raises `PlanRefused` with `kind == "parse"`.
   - `test_rejects_wrong_shapes`, parametrized. Each of these raises `PlanRefused`:
     - `turn_right_approach_trash_bin` in place of the left turn;
     - three skills;
@@ -301,8 +325,9 @@ git commit -s -m "feat(g1): runner resumes a plan from a recorded paused executi
     - `version: 2`;
     - prose with no JSON;
     - a JSON list.
-  - `test_vlm_exception_is_refusal`: the stub raises `OSError("connection refused")`, so `PlanRefused` is raised and its message contains `"connection refused"`.
-  - `test_blank_instruction_refused_without_vlm_call`: `"   "` raises `PlanRefused`, and the stub was never called.
+  - `test_vlm_exception_is_refusal`: the stub raises `OSError("connection refused")`, so `PlanRefused` is raised with `kind == "transport"`, and its message contains `"connection refused"`.
+  - `test_blank_instruction_refused_without_vlm_call`: `"   "` raises `PlanRefused` with `kind == "blank"`, and the stub was never called.
+  - In `test_rejects_wrong_shapes`, the prose and JSON-list cases give `kind == "parse"`; all the others give `kind == "shape"`.
   - `test_prompt_lists_registered_skills`: the system text contains every skill id and prompt in the profile, and the content equals the instruction.
   - `test_plan_file_round_trips_through_execute_schema`: `plan_file(calls)` equals `{"version": 1, "skills": [{"skill_id": ..., "params": {}}, ...]}`.
 
@@ -312,9 +337,9 @@ Run: `PYTHONPATH=$PWD .worktrees/g1-autonomous-loop/.venv/bin/python -m pytest t
 Expected: FAIL (`ModuleNotFoundError`).
 
 - [ ] **Step 3: Implement `planner.py`.**
-  - Parse the reply with `vlm_orchestrator.vlm.api.parse_json`, which handles fences; its `ValueError` becomes a refusal.
-  - Then apply the exact-shape check. The pick skills are the profile's ids that start with `pick_`.
-  - Wrap any exception from `vlm_call` as `PlanRefused(f"planner VLM unavailable: {exc}")`.
+  - Parse the reply with `parse_plan_reply`. A dict whose only key is `refuse`, with a string value, gives `kind="model"`.
+  - Then apply the exact-shape check in `accept_plan`, which raises `kind="shape"`. The pick skills are the profile's ids that start with `pick_`.
+  - Wrap any exception from `vlm_call` as `PlanRefused(f"planner VLM unavailable: {exc}", "transport")`.
 
 - [ ] **Step 4: Run the tests and check that they pass.** Expected: all PASS.
 
@@ -338,7 +363,7 @@ git commit -s -m "feat(g1): planner turns a named-object instruction into the tr
   - `plan_instruction`, `plan_file` and `PlanRefused` (Task 4);
   - `HarnessRunner(..., pause_on_stop=True, stop_margin_s=...)`, `run_sequence(calls, resume_from=...)`, `MissionResult.stopped_index` / `.paused` and `verify_paused` (Tasks 2 and 3).
 - Produces:
-  - `class OperatorChoices`, with `__init__(self, stream=sys.stdin, out=sys.stdout)` and `ask(self, prompt: str, answers: dict[str, str]) -> str`.
+  - `class OperatorChoices`, with `__init__(self, stream=None, out=None)` and `ask(self, prompt: str, answers: dict[str, str]) -> str`. `None` resolves to `sys.stdin` / `sys.stdout` **inside** `__init__`, so a test that replaces `sys.stdin` before building the console is read from.
     - It reads one line, synchronously, and matches it exactly after `strip()`. Any other text prints the prompt again.
     - EOF and `KeyboardInterrupt` both return `"end"`.
   - `@dataclass class TaskResult`, with the fields:
@@ -371,6 +396,11 @@ git commit -s -m "feat(g1): planner turns a named-object instruction into the tr
     - the answer is either `""` after a stop at index 1, or `"d"` after a stop at index 3 (script `["complete"] * 3 + ["failure"]`).
 
     The change is applied by the input generator just before it yields the answer. The result is `ended`, never `completed`.
+  - `test_session_failure_before_any_skill_is_end_only`, parametrized:
+    - the initial session, with `fake.owner = "other"` before Enter;
+    - a resumed session, with `fake.refuse = {"claim_control": "NOT_READY"}` set by the input generator after the recheck (through `on_call("get_status")` once the resume answer has been read).
+
+    The result is `ended` with `stopped_index` absent from the reason. `task.json` is written, and nothing raises.
   - `test_unexpected_text_reprompts`: input `"x\nD\n\n"` at start runs the plan.
   - `test_eof_at_start_ends_without_rpc`: input `""` gives `ended` and `fake.calls == []`.
   - `test_eof_at_resume_leaves_pause`: a stop at index 1, then EOF. The result is `ended`, the fake is `PAUSED`, and `"cancel" not in fake.calls`.
@@ -383,7 +413,7 @@ Expected: FAIL (`ModuleNotFoundError`).
 
 - [ ] **Step 3: Implement `task.py`.**
   - Each session is a new `HarnessRunner`. The monitor is shared across sessions.
-  - The overall skill index is the start offset plus `result.stopped_index`.
+  - The overall skill index is the start offset plus `result.stopped_index`. When the result is not completed and `stopped_index is None`, the session failed before any skill started (profile mismatch, an occupied controller, prewarm timeout, a refused claim). That is end-only: record a `stop` event with `index: null` and the session's reason, write `task.json`, and return `ended`.
   - `d` on the last skill passes `verify_paused` and returns `completed` with no session, leaving the robot in the paused hold.
 
 - [ ] **Step 4: Run the tests and check that they pass.** Expected: all PASS.
@@ -410,13 +440,14 @@ git commit -s -m "feat(g1): operator task flow with confirm, retry, mark done an
   - `task --instruction TEXT --vlm-model M --vlm-base-url URL [--vlm-api-key K] [--evidence-dir results/g1-harness] [--stop-margin-s 5.0]`.
     - The monitor is `G1CompletionMonitor(next(iter(profile.skills.values())), vlm_call, time.monotonic, profile.limits)`; the runner sets the skill for each call.
     - It prints `asdict(TaskResult)` as JSON. It returns 0 for `completed`, 2 for `refused`, and 1 for `ended`.
-    - It rejects `--stop-margin-s` values that are `<= 0` or `>= manipulation_deadline_s`.
+    - It rejects `--stop-margin-s` unless `math.isfinite(m) and MIN_STOP_MARGIN_S <= m < profile.limits.manipulation_deadline_s`. `MIN_STOP_MARGIN_S = 3.0` lives in `task.py`; it covers a status poll, the `pause_manipulation` RPC (`rpc_timeout_s` 0.5) and the controller's next tick, with room to spare (design §Stop and resume: "a floor of a few seconds"). `run_task` checks the same condition and raises `ValueError`. The runner itself takes any value, so the unit tests can use small deadlines.
 
 - [ ] **Step 1: Write the failing tests.** Monkeypatch `cli._vlm_call` to a stub, `cli.G1Client` to `NativeFake.client`, and `sys.stdin` to `io.StringIO`.
   - `test_plan_command_prints_plan_without_rpc`: exit code 0, the printed JSON has `plan.skills[1].skill_id == "pick_apple"`, and `fake.calls == []`.
   - `test_plan_command_refusal_exit_2`.
-  - `test_task_command_q_at_start_sends_nothing`: stdin `"q\n"`, exit code 1, `fake.calls == []`.
-  - `test_task_rejects_bad_stop_margin`: `--stop-margin-s 0` raises `SystemExit`.
+  - `test_task_rejects_bad_stop_margin`, parametrized over `0`, `0.001`, `2.9`, `nan`, `inf`, `-1` and `120`. Each raises `SystemExit`, and `fake.calls == []`.
+  - `test_task_accepts_min_stop_margin`: `--stop-margin-s 3.0` with stdin `"q\n"` exits 1, with no `SystemExit`.
+  - `test_task_command_q_at_start_sends_nothing`: stdin `"q\n"` gives exit code 1 and `fake.calls == []`. Monkeypatch `sys.stdin` **before** `main` runs, and don't pass a stream: that proves the CLI builds its console from the current `sys.stdin`.
 
 - [ ] **Step 2: Run the tests and check that they fail.** Expected: FAIL (`SystemExit` from argparse on the unknown command).
 
@@ -445,7 +476,10 @@ git commit -s -m "feat(g1): plan and task commands for named-object instructions
 - Consumes: `plan_instruction` and `PlanRefused` (Task 4), with an OpenAI-compatible client built as `_vlm_call` builds it.
 
 - [ ] **Step 1: Check the VLM server without touching it.** Run `curl -s http://127.0.0.1:8301/v1/models` and record the model id. If nothing answers, stop and ask the user. Don't start or restart a server.
-- [ ] **Step 2: Write `planner_eval.py`.** For each case in the fixed list below, it runs `plan_instruction` with the trash profile. It writes one JSONL row per case: `instruction`, `expected`, `raw_reply`, `outcome` (the plan's ids, or the refusal reason) and `pass`. To get `raw_reply`, wrap `vlm_call` to capture it.
+- [ ] **Step 2: Write `planner_eval.py`.** For each case in the fixed list below, it runs `plan_instruction` with the trash profile. It writes one JSONL row per case: `instruction`, `expected`, `raw_reply`, `outcome` (the plan's ids, or `refused`), `refusal_kind` (`PlanRefused.kind`, or `null`), `reason` and `pass`.
+  - A refusal row passes **only** with `refusal_kind == "model"`, meaning the VLM itself replied `{"refuse": ...}`.
+  - A `transport`, `parse` or `shape` refusal is an error, and it fails the row whatever was expected.
+  - The README counts errors separately from wrong answers. To get `raw_reply`, wrap `vlm_call` to capture it.
 
 | Instruction | Expected |
 |---|---|
@@ -464,7 +498,7 @@ git commit -s -m "feat(g1): plan and task commands for named-object instructions
 - [ ] **Step 3: Run it**
 
 Run: `PYTHONPATH=$PWD .worktrees/g1-autonomous-loop/.venv/bin/python docs/artifacts/g1_instruction_planner_20261109/planner_eval.py --vlm-base-url http://127.0.0.1:8301/v1 --vlm-model <id from step 1> --output docs/artifacts/g1_instruction_planner_20261109/planner_eval.jsonl`
-Expected: 11 rows. All the named-object rows and rephrasings are plans, and both untrained rows are refusals.
+Expected: 11 rows. All the named-object rows and rephrasings are plans, both untrained rows are `model` refusals, and there are no `transport`, `parse` or `shape` rows.
 
 - [ ] **Step 4: If a row fails, revise only the `PLANNER_SYSTEM` wording** (Task 4's file) and rerun. Never loosen `accept_plan`. If it still fails after three revisions, stop and report the failing rows to the user, with their raw replies.
 - [ ] **Step 5: Write `README.md`.** Include:
