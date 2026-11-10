@@ -4,6 +4,7 @@ import argparse
 from dataclasses import asdict
 import json
 import os
+import math
 from pathlib import Path
 import time
 
@@ -20,6 +21,8 @@ from .autopilot import HandoverRunner
 from .handover_monitor import HandoverMonitor
 from .loop import TAKEN_VLM_FRAMES, LoopRunner, OperatorConsole
 from .rearm_monitor import RearmMonitor
+from .planner import PlanRefused, plan_file, plan_instruction
+from .task import MIN_STOP_MARGIN_S, OperatorChoices, run_task
 
 
 def _vlm_call(args, profile):
@@ -68,6 +71,15 @@ def main(argv=None):
     verdict.add_argument("--session-dir", required=True, type=Path)
     autopilot = sub.add_parser("autopilot")
     autopilot.add_argument("--max-cycles", type=int)
+    plan = sub.add_parser("plan", help="print the skill plan for an instruction; no robot RPC")
+    task = sub.add_parser("task", help="plan an instruction and run it with operator confirm, retry and recheck")
+    for p in (plan, task):
+        p.add_argument("--instruction", required=True)
+        p.add_argument("--vlm-base-url", required=True)
+        p.add_argument("--vlm-model", required=True)
+        p.add_argument("--vlm-api-key")
+    task.add_argument("--evidence-dir", type=Path, default=Path("results/g1-harness"))
+    task.add_argument("--stop-margin-s", type=float, default=5.0)
     loop = sub.add_parser("loop", help="run the autonomous handover loop (operator console: Enter)")
     loop.add_argument("--session-dir", required=True, type=Path,
                       help="lerobot eval session directory shared with the native harness and the verdict console")
@@ -149,6 +161,30 @@ def main(argv=None):
             finally:
                 client.close()
             return 0
+        if args.command in {"plan", "task"}:
+            vlm_call = _vlm_call(args, profile)
+            if args.command == "plan":
+                try:
+                    calls = plan_instruction(args.instruction, profile, vlm_call)
+                except PlanRefused as exc:
+                    print(json.dumps({"refused": str(exc)}))
+                    return 2
+                print(json.dumps({"plan": plan_file(calls)}))
+                return 0
+            m = args.stop_margin_s
+            if not (math.isfinite(m) and MIN_STOP_MARGIN_S <= m < profile.limits.manipulation_deadline_s):
+                raise ValueError(
+                    f"--stop-margin-s must be in [{MIN_STOP_MARGIN_S}, manipulation_deadline_s)"
+                )
+            monitor = G1CompletionMonitor(
+                next(iter(profile.skills.values())), vlm_call, time.monotonic, profile.limits
+            )
+            result = run_task(
+                args.instruction, profile, factory, vlm_call, monitor,
+                args.evidence_dir, OperatorChoices(), m,
+            )
+            print(json.dumps(asdict(result), default=str))
+            return {"completed": 0, "refused": 2}.get(result.outcome, 1)
         if args.command == "loop":
             if args.trials < 1:
                 raise ValueError("--trials must be positive")
