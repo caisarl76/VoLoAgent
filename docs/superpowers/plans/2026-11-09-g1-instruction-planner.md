@@ -55,7 +55,7 @@ Each resume is a new `run_sequence` session that starts from the recorded paused
 **Interfaces:**
 - Produces: `VLM_SIDE_UNAVAILABLE: frozenset[str] = frozenset({"vlm_error", "invalid_response", "parse_failure"})` in `monitor.py`.
 - Produces: `G1CompletionMonitor.call_error: Exception | None`.
-- Produces: the `unavailable` reasons `stale_or_repeated_frame_or_execution` (unchanged), `invalid_image`, `invalid_response`, `vlm_error`, `expired_decision` and `parse_failure` (unchanged). Outcomes don't change.
+- Produces: the `unavailable` reasons `stale_or_repeated_frame_or_execution` (unchanged), `invalid_image`, `monitor_error`, `invalid_response`, `vlm_error`, `expired_decision` and `parse_failure` (unchanged). Outcomes don't change. `monitor_error` is not in `VLM_SIDE_UNAVAILABLE`.
 
 - [ ] **Step 1: Write the failing tests** in `tests/test_g1_monitor.py`. Use the existing `monitor()` and `snapshot()` helpers.
 
@@ -83,6 +83,15 @@ def test_frame_past_camera_age_but_within_decision_expiry_is_input_side():
     clock[0] = 1.6  # 0.6 s old: > camera_max_age_s 0.5, < decision_expiry_s 10
     d = m.check(snapshot("one", 1.0))
     assert d.outcome == "unavailable" and d.reason not in VLM_SIDE_UNAVAILABLE
+
+def test_message_build_failure_before_vlm_call_is_monitor_error(monkeypatch):
+    m, _ = monitor([COMPLETE])          # stub would be consumed if called
+    calls = []
+    m.vlm_call_fn = lambda *a: calls.append(a) or COMPLETE
+    monkeypatch.setattr(m, "_image_message", lambda *a, **k: (_ for _ in ()).throw(ValueError("encode")))
+    d = m.check(snapshot("one"))
+    assert (d.outcome, d.reason) == ("unavailable", "monitor_error")
+    assert d.reason not in VLM_SIDE_UNAVAILABLE and calls == []
 
 def test_undecodable_image_is_input_side():
     m, _ = monitor([COMPLETE])
@@ -122,7 +131,10 @@ def test_decision_lifetime_timeout_is_expired_decision():
     - a queue timeout where the decision lifetime was the binding limit.
   - **`_check`.**
     - Set `self.call_error = None` where `raw_response` is reset.
-    - Decode the image (`decode_image(snapshot)`) in its own `try` **before** `self._handler.step`. A `ValueError`/`OSError`/`TypeError` from the decode gives `invalid_image`; one from `step` gives `invalid_response`.
+    - Decode the image (`decode_image(snapshot)`) in its own `try` **before** `self._handler.step`. A `ValueError`/`OSError`/`TypeError` from the decode gives `invalid_image`.
+    - A `ValueError`/`OSError`/`TypeError` from `step` depends on whether the VLM was actually called. `step` builds the image message (`_image_message`, `encode_image_b64`) before it calls the VLM, so an error there means no call happened. Record that the call ran in `_bounded_call` (e.g. `self._call_started = True`, reset alongside `raw_response`):
+      - if the VLM replied (`raw_response is not None`), the reason is `invalid_response`;
+      - if no call started, it is `monitor_error`, which ends the run.
     - After `step`, expiry takes precedence. If the decision is late (`now - received_at > decision_expiry_s`), the reason is `expired_decision`. Otherwise, if `self.call_error is not None`, it is `vlm_error`. Otherwise, if `raw_response is None`, it is `expired_decision`.
     - Initialise `call_error = None` in `__init__`.
   - **Leave the subclasses alone.** `HandoverMonitor` and `RearmMonitor` override `_check`. Don't change them.
@@ -381,7 +393,11 @@ git commit -s -m "feat(g1): planner turns a named-object instruction into the tr
     - It prints the plan's ids and prompts, then asks `{"": "start", "q": "end"}`.
     - On a resumable stop, it prints the skill id, the cause and `resumable`, then asks `{"": "retry", "d": "done", "q": "end"}`.
     - On a non-resumable stop, it prints the skill id, the cause and `end-only`, and returns `ended` without asking.
-    - After `retry` or `done`, it calls `verify_paused(client.get_status(), paused, profile.limits)` with a fresh client, which it closes afterwards. A mismatch gives `ended`, never `completed`, including for `d` on the last skill.
+    - After `retry` or `done`, it calls `verify_paused(client.get_status(), paused, profile.limits)` with a fresh client from `client_factory`.
+      - Creating the client and reading the status sit inside one `try`. Any exception (a lost connection, an invalid response) is a failed recheck: record a `recheck` event with `ok: false` and the error, write `task.json`, and return `ended`.
+      - The client is closed in `finally`.
+      - A mismatch also gives `ended`.
+      - A failed or mismatched recheck is never `completed`, including for `d` on the last skill.
 
 - [ ] **Step 1: Write the failing tests.** Use `NativeFake`, `ScriptedMonitor`, `trash_profile` and a planner stub that returns the apple plan. The console reads `io.StringIO`, or a generator for the during-prompt cases.
   - `test_plan_printed_nothing_sent_before_enter`: input `"q\n"` gives `ended`, `fake.calls == []`, and every plan id in the output.
@@ -391,6 +407,7 @@ git commit -s -m "feat(g1): planner turns a named-object instruction into the tr
   - `test_failure_then_d_continues_and_marks_operator`: script `["complete", "failure"]`, input `"\nd\n"`. The result is `completed`, `operator_marked == [1]`, and `task.json` records index 1 as operator-marked.
   - `test_failure_then_q_ends`: input `"\nq\n"` gives `ended`, and the reason names `pick_apple`.
   - `test_end_only_stop_does_not_prompt`: a heartbeat failure during skill 0, with input `"\n"` only. The result is `ended`, `fake.calls.count("claim_control") == 1`, and the console is never asked again.
+  - `test_failed_recheck_status_read_is_end_only`, parametrized like the next test: either `""` after a stop at index 1, or `"d"` after a stop at index 3. The input generator swaps the task's `client_factory` so the next client's `get_status` raises `RPCError("TRANSPORT", "lost")`. The result is `ended`, never `completed`; `task.jsonl` has `recheck` with `ok: false`; the failing client's `close()` was called; and `task.json` exists.
   - `test_controller_change_during_prompt_is_end_only`, parametrized:
     - the change is one of: a `runtime_id` change, `phase = "FAULT"`, `epoch += 1`, a new `execution_id`;
     - the answer is either `""` after a stop at index 1, or `"d"` after a stop at index 3 (script `["complete"] * 3 + ["failure"]`).
