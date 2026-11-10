@@ -136,11 +136,13 @@ def run_task(
             log("recheck", ok=error is None, **({"error": error} if error else {}))
         except Exception as exc:
             log("recheck", ok=False, error=f"{type(exc).__name__}: {exc}")
+            print(f"recheck failed at {skill}: {exc}; ending", file=console.out, flush=True)
             return finish("ended", f"recheck failed at {skill}: {exc}")
         finally:
             if client is not None:
                 client.close()
         if error:
+            print(f"recheck failed at {skill}: {error}; ending", file=console.out, flush=True)
             return finish("ended", f"recheck failed at {skill}: {error}")
         if answer == "done":
             marked.append(idx)

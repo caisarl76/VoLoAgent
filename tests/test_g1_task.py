@@ -134,8 +134,10 @@ CHANGES = {
 @pytest.mark.parametrize("change", CHANGES)
 @pytest.mark.parametrize("answer,script", [("", ["complete", "failure"]), ("d", ["complete"] * 3 + ["failure"])])
 def test_controller_change_during_prompt_is_end_only(tmp_path, change, answer, script):
-    _, r, _ = go(tmp_path, feed((None, ""), (CHANGES[change], answer)), script)
+    _, r, out = go(tmp_path, feed((None, ""), (CHANGES[change], answer)), script)
     assert r.outcome == "ended"
+    assert any(e["event"] == "recheck" and e["ok"] is False for e in events(r))
+    assert "recheck failed at" in out and "; ending" in out
 
 
 def test_session_failure_before_any_skill_initial(tmp_path):
