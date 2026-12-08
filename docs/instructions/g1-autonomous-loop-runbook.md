@@ -58,7 +58,13 @@ The deploy binary is the 2026-10-27 build (`~/GR00T-WholeBodyControl-deploy-2026
 3. Start the camera server on port 5555, before T2. It needs the camera venv, because the harness venv has no `pyrealsense2`:
    `cd ~/GR00T-WholeBodyControl && .venv_camera/bin/python -u -m gear_sonic.camera.composed_camera --ego-view-camera realsense --realsense-enable-depth --port 5555`
    - Without it the harness gets no observations: `status` shows `observation_age_s: null` and `policy_ready: false`, and `loop` faults with "Policy prewarm unavailable".
-4. Start the native harness (T2). Then send **`k` once**. The harness does not read keys from its own terminal: it subscribes to ZMQ port 5580, so send the key from a PC2 shell:
+4. Start the native harness (T2) from the loop folder. Remove a stale socket first:
+   ```bash
+   cd ~/GR00T-WholeBodyControl-loop-<date>
+   rm -f /tmp/volo-g1-harness.sock
+   PYTHONPATH=$PWD ~/GR00T-WholeBodyControl-harness-20261022/venv/bin/python -u -m gear_sonic.scripts.run_vla_inference --harness-endpoint ipc:///tmp/volo-g1-harness.sock --harness-profile session-profile.yaml --camera-host 127.0.0.1 --camera-port 5555 2>&1 | tee harness-$(date +%H%M%S).log
+   ```
+   Then send **`k` once**. The harness does not read keys from its own terminal: it subscribes to ZMQ port 5580, so send the key from a PC2 shell:
    `~/GR00T-WholeBodyControl-harness-20261022/venv/bin/python -c "import zmq,sys,time; s=zmq.Context().socket(zmq.XPUB); s.bind('tcp://127.0.0.1:5580'); s.poll(120000) or sys.exit('no key subscriber in 120 s: is T2 running?'); s.recv(); s.send_string('k'); time.sleep(0.5)"`
    - The sender waits until the harness subscribes, which happens late in its startup. A plain PUB sender with a fixed sleep can send before then; the key is dropped and T1 stays at "Init Done".
    - This starts the deploy's C++ control loop in PLANNER mode, and the robot goes to planner standing.
