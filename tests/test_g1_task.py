@@ -1,10 +1,14 @@
 import io
 import json
+import threading
+import time
+from dataclasses import replace
 
 import pytest
-
 from g1_native_fake import NativeFake, ScriptedMonitor, trash_profile
+
 from vlm_orchestrator.harness.g1.client import RPCError
+from vlm_orchestrator.harness.g1.monitor import G1CompletionMonitor
 from vlm_orchestrator.harness.g1.task import OperatorChoices, run_task
 
 PLAN_IDS = [
@@ -21,15 +25,15 @@ def events(r):
     return [json.loads(l) for l in (r.task_dir / "task.jsonl").read_text().splitlines()]
 
 
-def go(tmp_path, answers, script=(), setup=None, reply=None, factory=None):
-    fake = NativeFake(trash_profile())
+def go(tmp_path, answers, script=(), setup=None, reply=None, factory=None, profile=None, monitor=None):
+    fake = NativeFake(profile or trash_profile())
     out = io.StringIO()
     stream = answers(fake) if callable(answers) else io.StringIO(answers)
     if setup:
         setup(fake)
     r = run_task(
         "put the apple in the bin", fake.profile, factory or fake.client, vlm(reply),
-        ScriptedMonitor(list(script)), tmp_path, OperatorChoices(stream, out),
+        monitor or ScriptedMonitor(list(script)), tmp_path, OperatorChoices(stream, out),
     )
     return fake, r, out.getvalue()
 
@@ -159,9 +163,32 @@ def test_session_failure_before_any_skill_initial(tmp_path):
 
 def test_session_failure_before_any_skill_resumed(tmp_path):
     refuse = lambda f: setattr(f, "refuse", {"claim_control": "NOT_READY"})
-    fake, r, _ = go(tmp_path, feed((None, ""), (refuse, "")), ["complete", "failure"])
+    _, r, out = go(tmp_path, feed((None, ""), (refuse, "")), ["complete", "failure"])
     assert r.outcome == "ended" and "stopped_index" not in r.reason
     assert (r.task_dir / "task.json").exists()
+    assert "robot left PAUSED in its hold at pick_apple; clear it from the controller" in out
+
+
+def test_session_failure_before_resume_on_a_changed_controller_is_not_called_paused(tmp_path):
+    def restart_at_claim(method):  # after the retry recheck passed
+        if method == "claim_control":
+            fake.refuse, fake.runtime_id = {"claim_control": "NOT_READY"}, "other"
+
+    def arm(f):
+        nonlocal fake
+        fake = f
+        f.on_call = restart_at_claim
+
+    fake = None
+    _, r, out = go(tmp_path, feed((None, ""), (arm, "")), ["complete", "failure"])
+    assert r.outcome == "ended"
+    assert "robot left PAUSED" not in out and "robot state at pick_apple not confirmed (" in out
+
+
+def test_d_on_the_last_skill_says_the_hold_is_left(tmp_path):
+    _, r, out = go(tmp_path, "\nd\n", ["complete"] * 3 + ["failure"])
+    assert r.outcome == "completed" and r.operator_marked == [3]
+    assert "robot left PAUSED in its hold at put_in_trash_bin; clear it from the controller" in out
 
 
 def test_unexpected_text_reprompts(tmp_path):
@@ -229,3 +256,89 @@ def test_non_tty_input_is_not_flushed(monkeypatch):
     import termios
     monkeypatch.setattr(termios, "tcflush", lambda *a: pytest.fail("flushed"))
     assert OperatorChoices(io.StringIO("\n"), io.StringIO()).ask("p", {"": "go"}) == "go"
+
+
+def limited(profile, seconds, skill="approach_brown_table"):
+    return replace(profile, skills={**profile.skills, skill: replace(profile.skills[skill], max_duration_s=seconds)})
+
+
+class HeldMonitor(ScriptedMonitor):
+    """Holds every VLM reply until release is set; then answers complete."""
+
+    def __init__(self):
+        super().__init__([])
+        self.release = threading.Event()
+
+    def check(self, frame):
+        self.release.wait(5)
+        return super().check(frame)
+
+
+def test_time_limit_pauses_while_a_vlm_reply_is_held_and_the_late_complete_starts_nothing(tmp_path):
+    monitor, seen = HeldMonitor(), {}
+
+    def at_retry_prompt(f):
+        seen.update(phase=f.phase, calls=list(f.calls))
+        monitor.release.set()  # the held reply now says complete
+        time.sleep(0.3)
+        seen["starts"] = f.calls.count("start_manipulation")
+
+    fake, r, out = go(tmp_path, feed((None, ""), (at_retry_prompt, "q")),
+                      profile=limited(trash_profile(), 0.3), monitor=monitor)
+    assert seen["phase"] == "PAUSED" and "pause_manipulation" in seen["calls"]
+    assert "cancel" not in seen["calls"] and seen["starts"] == 1
+    assert r.outcome == "ended" and fake.calls.count("start_manipulation") == 1 and "cancel" not in fake.calls
+    assert "approach_brown_table stopped: skill time limit 0.3 s reached" in out
+    assert "check position and free space before retry (resumable)" in out
+
+
+def test_time_limit_restarts_with_each_attempt(tmp_path):
+    marks = []
+
+    def setup(fake):
+        fake.on_call = lambda m: marks.append(time.monotonic()) if m in {"start_manipulation", "pause_manipulation"} else None
+
+    fake, r, _ = go(tmp_path, "\n\nq\n", ["in_progress", "in_progress"], setup, profile=limited(trash_profile(), 0.3))
+    assert r.outcome == "ended" and len(marks) == 4 and "cancel" not in fake.calls
+    for start, pause in (marks[0:2], marks[2:4]):
+        assert 0.3 <= pause - start < 1.3
+
+
+def vlm_timers(profile, monitor_deadline_s, decision_expiry_s=1.0, camera_max_age_s=0.5):
+    return replace(profile, limits=replace(
+        profile.limits, monitor_deadline_s=monitor_deadline_s, decision_expiry_s=decision_expiry_s,
+        camera_max_age_s=camera_max_age_s, monitor_interval_s=0.05))
+
+
+def test_vlm_timeout_pauses_and_retries_without_cancel(tmp_path):
+    profile = vlm_timers(trash_profile(), 0.3)
+    replies = []
+
+    def monitor_vlm(system, content):
+        replies.append(time.monotonic())
+        if len(replies) == 1:
+            time.sleep(0.8)  # beyond monitor_deadline_s, inside decision_expiry_s
+        return json.dumps({"status": "complete", "action": "next", "reason": "done"})
+
+    monitor = G1CompletionMonitor(profile.skills["approach_brown_table"], monitor_vlm, time.monotonic, profile.limits)
+    wait_out_slow_call = lambda f: time.sleep(0.8)
+    fake, r, _ = go(tmp_path, feed((None, ""), (wait_out_slow_call, "")), profile=profile, monitor=monitor)
+    stops = [e for e in events(r) if e["event"] == "stop"]
+    assert [(s["index"], s["reason"], s["resumable"]) for s in stops] == [(0, "vlm_error", True)]
+    assert r.outcome == "completed" and "cancel" not in fake.calls
+
+
+@pytest.mark.parametrize("monitor_deadline_s,decision_expiry_s,camera_max_age_s", [
+    (1.0, 1.0, 0.5),  # the two VLM timers are equal
+    (0.5, 1.0, 0.5),  # equal once the camera's maximum age is added
+    (1.2, 1.0, 0.5),  # reversed
+])
+def test_vlm_timers_that_turn_a_timeout_into_a_stale_stop_are_refused(
+    tmp_path, monitor_deadline_s, decision_expiry_s, camera_max_age_s
+):
+    profile = vlm_timers(trash_profile(), monitor_deadline_s, decision_expiry_s, camera_max_age_s)
+    fake = NativeFake(profile)
+    with pytest.raises(ValueError, match="monitor_deadline_s"):
+        run_task("x", profile, fake.client, vlm(), ScriptedMonitor([]), tmp_path,
+                 OperatorChoices(io.StringIO("\n"), io.StringIO()))
+    assert fake.calls == []

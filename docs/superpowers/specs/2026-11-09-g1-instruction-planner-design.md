@@ -434,9 +434,19 @@ Note (2026-11-10): the :8301 server (qwen3-vl-4b) rejects text-only requests, so
   `turn_left_approach_trash_bin`, resuming would walk an empty hand to the bin.
   For now the operator ends the run. A "go back to pick" option belongs to
   recovery (section 4).
-- **Walking is unbounded.** The VLA walking skills stay unbounded on the robot
-  until a bound is decided. The simulation measurement informs that decision;
-  it doesn't make it.
+- **Walking is bounded by time only (2026-12-11).** A skill's optional
+  `max_duration_s` caps each attempt: the runner pauses the skill (`PAUSED`,
+  resumable) when it runs out, even while a VLM reply is pending. Each Enter
+  retry restarts it, so it bounds an attempt, not the total walk, and nothing
+  bounds distance. The robot profile's 15 s for the three walking skills is a
+  candidate. Fix it per skill at the test site, from the free space and the
+  measured delay between the pause and the robot standing still; see
+  `docs/instructions/g1-trash-task-first-robot-run.md`. The simulation uses
+  30 / 20 / 35 s (approach, turn left, turn right).
+- **VLM timeout must pause.** `task` refuses a profile where
+  `monitor_deadline_s + camera_max_age_s >= decision_expiry_s`. With those
+  values a VLM timeout ends as a stale decision, which cancels (`INTERRUPTED`,
+  and clearing it opens the hands). The trash profile uses 6 s against 10 s.
 - **The VLM on simulated frames.** The completion monitor reading simulated
   frames will mostly not say `complete`, because nothing is there. That is
   expected, and it is why `d` exists in simulation.

@@ -245,6 +245,14 @@ class HarnessRunner:
             + self.profile.limits.manipulation_deadline_s
             - (self.stop_margin_s if self.pause_on_stop else 0)
         )
+        time_limit = None
+        if skill.max_duration_s is not None and execution.started_at + skill.max_duration_s < deadline:
+            # VLA walking has no distance bound; this caps each attempt, not the skill's total.
+            deadline = execution.started_at + skill.max_duration_s
+            time_limit = (
+                f"skill time limit {skill.max_duration_s:g} s reached: "
+                "check position and free space before retry"
+            )
         next_check = time.monotonic()
         pending = None
         decisions = queue.Queue(maxsize=1)
@@ -335,6 +343,8 @@ class HarnessRunner:
                         time.monotonic() + self.profile.limits.monitor_interval_s
                     )
             time.sleep(0.02)
+        if time_limit:
+            raise (ResumableStop if self.pause_on_stop else MissionInterrupted)(time_limit)
         if self.pause_on_stop:
             raise ResumableStop("Planner stop budget reached")
         raise MissionInterrupted("Manipulation deadline exceeded")

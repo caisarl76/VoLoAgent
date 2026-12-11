@@ -81,6 +81,11 @@ def run_task(
         raise ValueError(
             f"stop_margin_s must be in [{MIN_STOP_MARGIN_S}, manipulation_deadline_s)"
         )
+    lim = profile.limits
+    if lim.monitor_deadline_s + lim.camera_max_age_s >= lim.decision_expiry_s:
+        # A frame may be camera_max_age_s old when its VLM call starts. If the call can run
+        # until the decision expires, a VLM timeout ends as a stale (cancel) stop, not a pause.
+        raise ValueError("monitor_deadline_s + camera_max_age_s must be below decision_expiry_s")
     task_dir = evidence_dir / f"task-{uuid.uuid4().hex}"
     task_dir.mkdir(parents=True, exist_ok=False)
     skills: list[str] = []
@@ -98,6 +103,22 @@ def run_task(
 
     def left_paused(skill):
         return f"robot left PAUSED in its hold at {skill}; clear it from the controller"
+
+    def hold_message(skill, paused):
+        client, error = None, None
+        try:
+            client = client_factory()
+            error = verify_paused(client.get_status(), paused, profile.limits)
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+        finally:
+            if client is not None:
+                with contextlib.suppress(Exception):
+                    client.close()
+        log("hold_check", skill=skill, ok=error is None, **({"error": error} if error else {}))
+        if error is None:
+            return left_paused(skill)
+        return f"robot state at {skill} not confirmed ({error}); check the controller"
 
     def ask(prompt, answers):
         answer = console.ask(prompt, answers)
@@ -119,7 +140,7 @@ def run_task(
     if ask("Enter to start, q to end", {"": "start", "q": "end"}) == "end":
         return finish("ended", "operator ended before start")
 
-    start, resume = 0, None
+    start, resume, held_at = 0, None, None
     while True:
         runner = HarnessRunner(
             profile, client_factory, monitor, task_dir,
@@ -135,6 +156,8 @@ def run_task(
             log("stop", index=None, reason=result.reason)
             print(f"Session failed before any skill: {result.reason} (end-only)",
                   file=console.out, flush=True)
+            if resume is not None:
+                print(hold_message(held_at, resume), file=console.out, flush=True)
             return finish("ended", f"session failed before any skill: {result.reason}")
         idx = start + result.stopped_index
         skill = calls[idx].skill_id
@@ -173,6 +196,7 @@ def run_task(
             marked.append(idx)
             log("operator_marked", index=idx, skill=skill)
             if idx == len(calls) - 1:
+                print(left_paused(skill), file=console.out, flush=True)
                 return finish("completed", f"{skill} marked done by operator")
             idx += 1
-        start, resume = idx, result.paused
+        start, resume, held_at = idx, result.paused, skill

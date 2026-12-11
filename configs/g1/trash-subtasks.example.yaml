@@ -2,7 +2,12 @@
 # Not hardware-verified. The checkpoint has no held-out episodes; see
 # docs/artifacts/g1_trash_subtasks_20261106/README.md for its open-loop evaluation.
 # "approach" and "turn ... approach" skills walk through the VLA's motion tokens.
-# The walk/turn limits below bound only walk_for/turn_by, not these skills.
+# The walk/turn limits below bound only walk_for/turn_by, not these skills; their
+# max_duration_s bounds each attempt's time (not distance), and each retry restarts it.
+# 15 s is a candidate first-robot bound: before the first robot run, set it per skill
+# from the free space at the test site and the measured pause-to-standstill delay.
+# Training data (72 episodes): stepping lasts at most 12.5 s, but a segment can run
+# 29 s with pauses. Simulation uses 30 / 20 / 35 s.
 # Serve with Isaac-GR00T's PolicyServer, as for workstation.yaml.
 schema_version: 1
 policy_host: 127.0.0.1
@@ -15,12 +20,16 @@ publish_rate: 50
 limits:
   lease_s: 2.0
   heartbeat_s: 0.25
+  # Below decision_expiry_s (10) minus camera_max_age_s (0.5), so a VLM timeout pauses
+  # the skill (resumable) instead of ending as a stale decision (cancel).
+  monitor_deadline_s: 6.0
 # Prompts are the exact training strings, including "put it in to".
 skills:
   approach_brown_table:
     prompt: approach brown table
     completion_criteria: The robot stands at the brown wooden table and has stopped walking, with the objects on the table within arm's reach in front of it.
     completion_action: hold
+    max_duration_s: 15.0
   pick_apple:
     prompt: pick the apple
     completion_criteria: The apple is held in a robot hand and lifted clear of the table; it no longer rests on the table.
@@ -45,10 +54,12 @@ skills:
     prompt: turn left and approach the trash bin
     completion_criteria: The robot has turned away from the table and stands close in front of the trash bin on the floor, still holding the object.
     completion_action: hold
+    max_duration_s: 15.0
   turn_right_approach_trash_bin:
     prompt: turn right and approach the trash bin
     completion_criteria: The robot has turned away from the table and stands close in front of the trash bin on the floor, still holding the object.
     completion_action: hold
+    max_duration_s: 15.0
   put_in_trash_bin:
     prompt: put it in to the trash bin
     completion_criteria: The object the robot held has been released into the trash bin and is no longer in either hand.
