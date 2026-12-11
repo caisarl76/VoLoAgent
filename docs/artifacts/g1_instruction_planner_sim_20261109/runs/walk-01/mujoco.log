@@ -1,0 +1,117 @@
+1794292819.149578 [37]     python: selected interface "lo" is not multicast-capable: disabling multicast
+Sensor server running at tcp://*:11555
+Image publishing subprocess started with 1 cameras on ZMQ port 11555
+Image publish frequency:  33.39546956487121
+Image publish frequency:  30.457512163241596
+[Sensor server] Message sent: 100, message dropped: 0
+Image publish frequency:  31.102324719142782
+Image publish frequency:  29.55441874885497
+[Sensor server] Message sent: 200, message dropped: 0
+Image publish frequency:  26.80820166692233
+[Sensor server] Message sent: 300, message dropped: 0
+Image publish frequency:  30.049893249652524
+Image publish frequency:  30.04537281785686
+[Sensor server] Message sent: 400, message dropped: 0
+Image publish frequency:  30.592134438090792
+Image publish frequency:  32.978236256132845
+[Sensor server] Message sent: 500, message dropped: 0
+Image publish frequency:  32.90372787749467
+Image publish frequency:  32.78721125659566
+[Sensor server] Message sent: 600, message dropped: 0
+Image publish frequency:  33.50430955290885
+Image publish frequency:  32.85347035647427
+[Sensor server] Message sent: 700, message dropped: 0
+Image publish frequency:  34.54348094645901
+ElasticBand enable: False
+Image publish frequency:  32.54779383235299
+[Sensor server] Message sent: 800, message dropped: 0
+Image publish frequency:  33.199331945510814
+Image publish frequency:  32.945597360772915
+[Sensor server] Message sent: 900, message dropped: 0
+Image publish frequency:  32.20813207909388
+Image publish frequency:  33.19250096942934
+[Sensor server] Message sent: 1000, message dropped: 0
+Image publish frequency:  32.771072288027
+Image publish frequency:  33.83185319620891
+[Sensor server] Message sent: 1100, message dropped: 0
+Image publish frequency:  34.880157007542685
+Image publish frequency:  33.06845794208314
+[Sensor server] Message sent: 1200, message dropped: 0
+Image publish frequency:  32.89392204532978
+Image publish frequency:  33.32409584948834
+[Sensor server] Message sent: 1300, message dropped: 0
+Image publish frequency:  32.32853399105904
+Image publish frequency:  32.60345444086874
+[Sensor server] Message sent: 1400, message dropped: 0
+Image publish frequency:  31.255758497090014
+Image publish frequency:  32.16120844994824
+[Sensor server] Message sent: 1500, message dropped: 0
+Image publish frequency:  32.421495269309254
+Image publish frequency:  32.806958262937236
+[Sensor server] Message sent: 1600, message dropped: 0
+Image publish frequency:  32.75392604740151
+Image publish frequency:  32.75955417743863
+[Sensor server] Message sent: 1700, message dropped: 0
+Image publish frequency:  34.09532015900241
+Image publish frequency:  32.92930212839456
+[Sensor server] Message sent: 1800, message dropped: 0
+Image publish frequency:  33.22431520413175
+Image publish frequency:  33.113623444704096
+[Sensor server] Message sent: 1900, message dropped: 0
+Image publish frequency:  34.625895717068985
+Image publish frequency:  32.769536072003376
+[Sensor server] Message sent: 2000, message dropped: 0
+Image publish frequency:  31.44957485416073
+Image publish frequency:  32.817225838758134
+[Sensor server] Message sent: 2100, message dropped: 0
+Image publish frequency:  32.97719910683398
+Image publish frequency:  33.28680607912384
+[Sensor server] Message sent: 2200, message dropped: 0
+Image publish frequency:  32.592560358694215
+Image publish frequency:  29.368791793579106
+[Sensor server] Message sent: 2300, message dropped: 0
+Image publish frequency:  32.39920591393281
+Image publish frequency:  32.58369845561045
+[Sensor server] Message sent: 2400, message dropped: 0
+Image publish frequency:  32.8090112640801
+Image publish frequency:  34.78556263269639
+Exception ignored in: <function Renderer.__del__ at 0x7637b2d57400>
+Traceback (most recent call last):
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/rendering/classic/renderer.py", line 343, in __del__
+    self.close()
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/rendering/classic/renderer.py", line 329, in close
+    self._gl_context.free()
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/egl/__init__.py", line 131, in free
+    EGL.eglMakeCurrent(EGL_DISPLAY, EGL.EGL_NO_SURFACE,
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/OpenGL/error.py", line 230, in glCheckError
+    raise self._errorClass(
+OpenGL.raw.EGL._errors.EGLError: EGLError(
+	err = EGL_NOT_INITIALIZED,
+	baseOperation = eglMakeCurrent,
+	cArguments = (
+		<OpenGL._opaque.EGLDisplay_pointer object at 0x76375e584dc0>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7637bed4a640>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7637bed4a640>,
+		<OpenGL._opaque.EGLContext_pointer object at 0x7637bed4ab40>,
+	),
+	result = 0
+)
+Exception ignored in: <function GLContext.__del__ at 0x7637bede7eb0>
+Traceback (most recent call last):
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/egl/__init__.py", line 138, in __del__
+    self.free()
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/egl/__init__.py", line 131, in free
+    EGL.eglMakeCurrent(EGL_DISPLAY, EGL.EGL_NO_SURFACE,
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/OpenGL/error.py", line 230, in glCheckError
+    raise self._errorClass(
+OpenGL.raw.EGL._errors.EGLError: EGLError(
+	err = EGL_NOT_INITIALIZED,
+	baseOperation = eglMakeCurrent,
+	cArguments = (
+		<OpenGL._opaque.EGLDisplay_pointer object at 0x76375e584dc0>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7637bed4a640>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7637bed4a640>,
+		<OpenGL._opaque.EGLContext_pointer object at 0x7637bed4ab40>,
+	),
+	result = 0
+)

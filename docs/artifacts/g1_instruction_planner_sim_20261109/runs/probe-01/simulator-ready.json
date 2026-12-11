@@ -1,0 +1,60 @@
+{
+  "interface": "lo",
+  "domain_id": 37,
+  "hand_mapping": {
+    "left": {
+      "model_order": [
+        "left_hand_thumb_0_joint",
+        "left_hand_thumb_1_joint",
+        "left_hand_thumb_2_joint",
+        "left_hand_middle_0_joint",
+        "left_hand_middle_1_joint",
+        "left_hand_index_0_joint",
+        "left_hand_index_1_joint"
+      ],
+      "native_order": [
+        "left_hand_thumb_0_joint",
+        "left_hand_thumb_1_joint",
+        "left_hand_thumb_2_joint",
+        "left_hand_index_0_joint",
+        "left_hand_index_1_joint",
+        "left_hand_middle_0_joint",
+        "left_hand_middle_1_joint"
+      ]
+    },
+    "right": {
+      "model_order": [
+        "right_hand_thumb_0_joint",
+        "right_hand_thumb_1_joint",
+        "right_hand_thumb_2_joint",
+        "right_hand_middle_0_joint",
+        "right_hand_middle_1_joint",
+        "right_hand_index_0_joint",
+        "right_hand_index_1_joint"
+      ],
+      "native_order": [
+        "right_hand_thumb_0_joint",
+        "right_hand_thumb_1_joint",
+        "right_hand_thumb_2_joint",
+        "right_hand_index_0_joint",
+        "right_hand_index_1_joint",
+        "right_hand_middle_0_joint",
+        "right_hand_middle_1_joint"
+      ]
+    }
+  },
+  "headless": true,
+  "mujoco_version": "3.8.1",
+  "scene": {
+    "source_scene": "/home/jihun/work/VoLoAgent/.worktrees/g1-loop-native/gear_sonic/data/robot_model/model_data/g1/scene_43dof.xml",
+    "robot": "/home/jihun/work/VoLoAgent/.worktrees/g1-loop-native/gear_sonic/data/robot_model/model_data/g1/g1_29dof_with_hand.xml",
+    "fovy_deg": 42.635824550923104,
+    "props": []
+  },
+  "camera": {
+    "name": "d435_head",
+    "key": "ego_view",
+    "port": 11555,
+    "image_dt": 0.033333
+  }
+}

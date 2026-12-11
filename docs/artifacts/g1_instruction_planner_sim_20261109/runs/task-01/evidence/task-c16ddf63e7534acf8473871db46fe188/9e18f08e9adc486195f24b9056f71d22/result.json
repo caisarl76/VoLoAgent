@@ -1,0 +1,16 @@
+{
+  "execution_id": "b935705c416f44e1bc45f6297d16a6bb",
+  "outcome": "interrupted",
+  "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be on an empty floor. The subgoal cannot be completed from this state.",
+  "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/9e18f08e9adc486195f24b9056f71d22",
+  "stopped_index": 0,
+  "paused": {
+    "runtime_id": "7aaba96f0f8a443a960e59fb5ceb7d30",
+    "execution_id": "b935705c416f44e1bc45f6297d16a6bb",
+    "skill_id": "approach_brown_table",
+    "phase": "PAUSED",
+    "inference_epoch": 5,
+    "started_at": 1119611.820159147,
+    "reason": null
+  }
+}

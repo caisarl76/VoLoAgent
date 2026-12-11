@@ -20,6 +20,10 @@ from .contract import Execution, ObservationSnapshot
 from .registry import HarnessLimits, SkillDefinition
 
 
+# unavailable reasons caused by the VLM, not by the frame or the monitor's own input
+VLM_SIDE_UNAVAILABLE = frozenset({"vlm_error", "invalid_response", "parse_failure"})
+
+
 @dataclass(frozen=True)
 class CompletionDecision:
     outcome: Literal["in_progress", "complete", "failure", "unavailable"]
@@ -53,6 +57,8 @@ class G1CompletionMonitor:
         self.seen = set()
         self.last_check = None
         self.raw_response = None
+        self.call_error = None
+        self._call_started = False
         self._call_thread = None
         self._call_deadline = 0.0
         # Held for a whole check and for begin/reset, so a result from an earlier
@@ -70,8 +76,10 @@ class G1CompletionMonitor:
         )
 
     def _bounded_call(self, system, content):
+        self._call_started = True
         if self._call_thread is not None and self._call_thread.is_alive():
-            raise TimeoutError("Previous VLM call still running")
+            self.call_error = TimeoutError("Previous VLM call still running")
+            raise self.call_error
         replies = queue.Queue(maxsize=1)
 
         def call():
@@ -82,20 +90,28 @@ class G1CompletionMonitor:
 
         self._call_thread = threading.Thread(target=call, daemon=True)
         self._call_thread.start()
-        remaining = min(
-            self.limits.monitor_deadline_s, self._call_deadline - self.now()
-        )
+        decision_left = self._call_deadline - self.now()
+        remaining = min(self.limits.monitor_deadline_s, decision_left)
         if remaining <= 0:
             raise TimeoutError("Image decision expired")
         try:
             raw, error = replies.get(timeout=remaining)
         except queue.Empty as exc:
+            if self.limits.monitor_deadline_s <= decision_left:
+                self.call_error = exc  # the VLM deadline bound, not the frame's lifetime
             raise TimeoutError("VLM call deadline exceeded") from exc
         self._call_thread.join(timeout=1.0)  # it has replied; let it exit so a back-to-back call is not refused
         if error:
+            self.call_error = error
             raise error
-        if not isinstance(raw, str) or not isinstance(parse_json(raw), dict):
-            raise ValueError("VLM response must be a JSON object")
+        try:
+            parsed = parse_json(raw) if isinstance(raw, str) else None
+        except Exception as exc:
+            self.call_error = exc
+            raise
+        if not isinstance(parsed, dict):
+            self.call_error = ValueError("VLM response must be a JSON object")
+            raise self.call_error
         self.raw_response = raw
         return raw
 
@@ -187,23 +203,39 @@ class G1CompletionMonitor:
         self.seen.add(snapshot.frame_id)
         self.last_check = now
         self.raw_response = None
+        self.call_error = None
+        self._call_started = False
         self._call_deadline = snapshot.received_at + self.limits.decision_expiry_s
         self.state.episode_step += 1
         self.state.infer_count += 1
         self.state.vlm_check_result = None
         try:
-            result = self._handler.step({"image": decode_image(snapshot)}, self.state)
+            image = decode_image(snapshot)
         except (ValueError, OSError, TypeError):
             self.streak = 0
-            return self._decision(snapshot, "unavailable", "invalid_image_or_response")
-        if (
-            self.now() - snapshot.received_at > self.limits.decision_expiry_s
-            or self.raw_response is None
-        ):
+            return self._decision(snapshot, "unavailable", "invalid_image")
+        try:
+            result = self._handler.step({"image": image}, self.state)
+        except (ValueError, OSError, TypeError):
             self.streak = 0
-            return self._decision(
-                snapshot, "unavailable", "vlm_error_or_expired_decision"
+            # no call started: the message build failed in the monitor itself
+            reason = (
+                "invalid_response"
+                if self.raw_response is not None
+                else "monitor_error"
+                if not self._call_started
+                else "vlm_error"
             )
+            return self._decision(snapshot, "unavailable", reason)
+        if self.now() - snapshot.received_at > self.limits.decision_expiry_s:
+            self.streak = 0
+            return self._decision(snapshot, "unavailable", "expired_decision")
+        if self.call_error is not None:
+            self.streak = 0
+            return self._decision(snapshot, "unavailable", "vlm_error")
+        if self.raw_response is None:
+            self.streak = 0
+            return self._decision(snapshot, "unavailable", "expired_decision")
         check = self.state.vlm_check_result
         if (
             result is not None

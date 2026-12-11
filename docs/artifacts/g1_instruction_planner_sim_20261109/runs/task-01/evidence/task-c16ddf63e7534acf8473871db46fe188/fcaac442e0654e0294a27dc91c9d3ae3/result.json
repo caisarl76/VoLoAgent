@@ -1,0 +1,16 @@
+{
+  "execution_id": "1f3e239826404ccc916cc6bb9bb364db",
+  "outcome": "interrupted",
+  "reason": "The robot's grippers are empty and no trash bin is visible in the scene, making it impossible to complete the subgoal 'put it in to the trash bin'.",
+  "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/fcaac442e0654e0294a27dc91c9d3ae3",
+  "stopped_index": 0,
+  "paused": {
+    "runtime_id": "7aaba96f0f8a443a960e59fb5ceb7d30",
+    "execution_id": "1f3e239826404ccc916cc6bb9bb364db",
+    "skill_id": "put_in_trash_bin",
+    "phase": "PAUSED",
+    "inference_epoch": 11,
+    "started_at": 1119649.621895432,
+    "reason": null
+  }
+}

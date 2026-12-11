@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "skill_id": "approach_brown_table",
+      "params": {}
+    },
+    {
+      "skill_id": "pick_apple",
+      "params": {}
+    },
+    {
+      "skill_id": "turn_left_approach_trash_bin",
+      "params": {}
+    },
+    {
+      "skill_id": "put_in_trash_bin",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,459 @@
+Connecting to PolicyServer at 127.0.0.1:15558...
+Harness policy connects and prewarms on its inference worker; outputs stay paused.
+[ZMQStateSubscriber] Connected to tcp://127.0.0.1:11557 (topic: g1_debug)
+[92mZMQ action socket bound to tcp://127.0.0.1:11556[0m
+[92mUsing embodiment tag: unitree_g1_sonic[0m
+[ZMQKeyboardSubscriber] Connected to tcp://127.0.0.1:11580
+Starting the policy loop with language prompt: approach brown table
+Initialized composed camera client sensor
+Image latency for ego_view: 7.82 ms
+Image latency for ego_view: 4.06 ms
+Image latency for ego_view: 20.14 ms
+Image latency for ego_view: 15.09 ms
+Image latency for ego_view: 10.00 ms
+Image latency for ego_view: 5.03 ms
+Image latency for ego_view: 20.35 ms
+Image latency for ego_view: 15.91 ms
+Image latency for ego_view: 11.79 ms
+Image latency for ego_view: 5.41 ms
+Image latency for ego_view: 18.96 ms
+Image latency for ego_view: 6.81 ms
+Image latency for ego_view: 13.21 ms
+Image latency for ego_view: 20.42 ms
+Image latency for ego_view: 5.94 ms
+Image latency for ego_view: 7.58 ms
+Image latency for ego_view: 4.99 ms
+Image latency for ego_view: 2.99 ms
+Image latency for ego_view: 12.07 ms
+Image latency for ego_view: 18.51 ms
+Image latency for ego_view: 14.90 ms
+Image latency for ego_view: 13.55 ms
+Image latency for ego_view: 17.41 ms
+Image latency for ego_view: 3.89 ms
+Image latency for ego_view: 15.66 ms
+Image latency for ego_view: 5.79 ms
+Image latency for ego_view: 19.67 ms
+Image latency for ego_view: 19.46 ms
+Image latency for ego_view: 8.75 ms
+Image latency for ego_view: 10.34 ms
+Image latency for ego_view: 13.77 ms
+Image latency for ego_view: 19.53 ms
+Image latency for ego_view: 5.52 ms
+Image latency for ego_view: 10.46 ms
+Image latency for ego_view: 21.24 ms
+Image latency for ego_view: 7.27 ms
+Image latency for ego_view: 13.67 ms
+Image latency for ego_view: 5.48 ms
+Image latency for ego_view: 11.66 ms
+Image latency for ego_view: 18.18 ms
+Image latency for ego_view: 10.98 ms
+Image latency for ego_view: 3.01 ms
+Image latency for ego_view: 19.85 ms
+Image latency for ego_view: 15.91 ms
+Image latency for ego_view: 11.75 ms
+Image latency for ego_view: 8.70 ms
+Image latency for ego_view: 5.59 ms
+Image latency for ego_view: 2.41 ms
+Image latency for ego_view: 17.71 ms
+Image latency for ego_view: 13.17 ms
+Image latency for ego_view: 9.05 ms
+Image latency for ego_view: 4.68 ms
+Image latency for ego_view: 19.97 ms
+Image latency for ego_view: 16.42 ms
+Image latency for ego_view: 13.65 ms
+Image latency for ego_view: 9.85 ms
+Image latency for ego_view: 6.30 ms
+Image latency for ego_view: 21.90 ms
+Image latency for ego_view: 19.30 ms
+Image latency for ego_view: 14.87 ms
+Image latency for ego_view: 15.05 ms
+Image latency for ego_view: 11.05 ms
+Image latency for ego_view: 7.03 ms
+Image latency for ego_view: 22.25 ms
+Image latency for ego_view: 18.44 ms
+Image latency for ego_view: 14.29 ms
+Image latency for ego_view: 9.99 ms
+Image latency for ego_view: 5.68 ms
+Image latency for ego_view: 21.58 ms
+Image latency for ego_view: 17.28 ms
+Image latency for ego_view: 12.68 ms
+Image latency for ego_view: 8.46 ms
+Starting C++ control loop in PLANNER mode...
+[92mSent ZMQ command: start control loop (planner mode)[0m
+Started C++ control loop in PLANNER mode
+Press 'i' to prepare calib_full and arm inference
+[ZMQStateSubscriber] Connected to tcp://127.0.0.1:11557 (topic: g1_debug)
+Image latency for ego_view: 4.18 ms
+Image latency for ego_view: 21.02 ms
+Image latency for ego_view: 14.63 ms
+Image latency for ego_view: 8.50 ms
+Image latency for ego_view: 2.72 ms
+Image latency for ego_view: 16.44 ms
+Image latency for ego_view: 9.13 ms
+Image latency for ego_view: 3.03 ms
+Image latency for ego_view: 17.86 ms
+Image latency for ego_view: 11.58 ms
+Image latency for ego_view: 6.07 ms
+[92mSent ZMQ command: start control loop (pose mode)[0m
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[92mNew action chunk (prompt: "approach brown table", latency: 0.151s)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.144s)[0m
+Image latency for ego_view: 20.96 ms
+Image latency for ego_view: 15.82 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.158s)[0m
+Image latency for ego_view: 13.78 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.152s)[0m
+[92mZMQ: Sent latent action - frame: 49, token shape: (64,)[0m
+Image latency for ego_view: 12.09 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.145s)[0m
+Image latency for ego_view: 7.37 ms
+Image latency for ego_view: 2.95 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.158s)[0m
+Image latency for ego_view: 19.24 ms
+[92mZMQ: Sent latent action - frame: 99, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.152s)[0m
+Image latency for ego_view: 15.50 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.164s)[0m
+Image latency for ego_view: 11.60 ms
+Image latency for ego_view: 8.88 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.180s)[0m
+[92mZMQ: Sent latent action - frame: 149, token shape: (64,)[0m
+Image latency for ego_view: 9.98 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.150s)[0m
+Image latency for ego_view: 8.78 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.182s)[0m
+Image latency for ego_view: 5.85 ms
+[92mZMQ: Sent latent action - frame: 199, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.176s)[0m
+Image latency for ego_view: 2.92 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.145s)[0m
+Image latency for ego_view: 19.69 ms
+Image latency for ego_view: 16.35 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.157s)[0m
+[92mZMQ: Sent latent action - frame: 249, token shape: (64,)[0m
+Image latency for ego_view: 15.73 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.169s)[0m
+Image latency for ego_view: 14.26 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.183s)[0m
+Image latency for ego_view: 11.12 ms
+Image latency for ego_view: 10.56 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.153s)[0m
+[92mZMQ: Sent latent action - frame: 299, token shape: (64,)[0m
+Image latency for ego_view: 6.48 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.146s)[0m
+Image latency for ego_view: 6.89 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.156s)[0m
+Image latency for ego_view: 3.53 ms
+[92mZMQ: Sent latent action - frame: 349, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.168s)[0m
+Image latency for ego_view: 22.04 ms
+Image latency for ego_view: 21.27 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.181s)[0m
+Image latency for ego_view: 19.80 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.172s)[0m
+[92mZMQ: Sent latent action - frame: 399, token shape: (64,)[0m
+Image latency for ego_view: 18.13 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.143s)[0m
+Image latency for ego_view: 12.59 ms
+Image latency for ego_view: 12.23 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.155s)[0m
+Image latency for ego_view: 9.55 ms
+[92mZMQ: Sent latent action - frame: 449, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.168s)[0m
+Image latency for ego_view: 6.34 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.182s)[0m
+Image latency for ego_view: 8.62 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.151s)[0m
+Image latency for ego_view: 7.13 ms
+[92mZMQ: Sent latent action - frame: 499, token shape: (64,)[0m
+Image latency for ego_view: 5.26 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.142s)[0m
+Image latency for ego_view: 21.57 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.154s)[0m
+Image latency for ego_view: 21.01 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.145s)[0m
+[92mZMQ: Sent latent action - frame: 549, token shape: (64,)[0m
+Image latency for ego_view: 19.88 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.182s)[0m
+Image latency for ego_view: 18.17 ms
+Image latency for ego_view: 14.27 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.176s)[0m
+Image latency for ego_view: 10.97 ms
+[92mZMQ: Sent latent action - frame: 599, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.148s)[0m
+Image latency for ego_view: 8.71 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.159s)[0m
+Image latency for ego_view: 12.39 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.145s)[0m
+Image latency for ego_view: 11.76 ms
+[92mZMQ: Sent latent action - frame: 649, token shape: (64,)[0m
+Image latency for ego_view: 9.44 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.158s)[0m
+Image latency for ego_view: 6.22 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.150s)[0m
+Image latency for ego_view: 2.65 ms
+[92mZMQ: Sent latent action - frame: 699, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.165s)[0m
+Image latency for ego_view: 19.59 ms
+Image latency for ego_view: 15.79 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.180s)[0m
+Image latency for ego_view: 13.51 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.173s)[0m
+[92mZMQ: Sent latent action - frame: 749, token shape: (64,)[0m
+Image latency for ego_view: 10.99 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.166s)[0m
+Image latency for ego_view: 8.51 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.182s)[0m
+Image latency for ego_view: 6.47 ms
+Image latency for ego_view: 4.48 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.176s)[0m
+[92mZMQ: Sent latent action - frame: 799, token shape: (64,)[0m
+Image latency for ego_view: 21.56 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.146s)[0m
+Image latency for ego_view: 20.19 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.176s)[0m
+Image latency for ego_view: 17.27 ms
+[92mZMQ: Sent latent action - frame: 849, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.168s)[0m
+Image latency for ego_view: 14.57 ms
+Image latency for ego_view: 12.09 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.183s)[0m
+Image latency for ego_view: 9.52 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.176s)[0m
+[92mZMQ: Sent latent action - frame: 899, token shape: (64,)[0m
+Image latency for ego_view: 6.67 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.147s)[0m
+Image latency for ego_view: 4.68 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.158s)[0m
+Image latency for ego_view: 2.70 ms
+Image latency for ego_view: 18.65 ms
+[92mZMQ: Sent latent action - frame: 949, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.153s)[0m
+Image latency for ego_view: 15.78 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.146s)[0m
+Image latency for ego_view: 13.30 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.159s)[0m
+Image latency for ego_view: 10.77 ms
+[92mZMQ: Sent latent action - frame: 999, token shape: (64,)[0m
+Image latency for ego_view: 21.20 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.147s)[0m
+Image latency for ego_view: 20.35 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.154s)[0m
+Image latency for ego_view: 17.83 ms
+[92mZMQ: Sent latent action - frame: 1049, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.126s)[0m
+Image latency for ego_view: 14.82 ms
+Image latency for ego_view: 10.29 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.160s)[0m
+Image latency for ego_view: 5.66 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.133s)[0m
+[92mZMQ: Sent latent action - frame: 1099, token shape: (64,)[0m
+Image latency for ego_view: 3.50 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.147s)[0m
+Image latency for ego_view: 20.14 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.159s)[0m
+Image latency for ego_view: 20.28 ms
+Image latency for ego_view: 17.48 ms
+[92mZMQ: Sent latent action - frame: 1149, token shape: (64,)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.151s)[0m
+Image latency for ego_view: 17.62 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.160s)[0m
+Image latency for ego_view: 15.14 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.154s)[0m
+Image latency for ego_view: 12.50 ms
+[92mZMQ: Sent latent action - frame: 1199, token shape: (64,)[0m
+Image latency for ego_view: 6.69 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.128s)[0m
+Image latency for ego_view: 6.83 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.160s)[0m
+Image latency for ego_view: 4.71 ms
+[92mSent ZMQ command: start control loop (planner mode)[0m
+[92mSent ZMQ command: start control loop (pose mode)[0m
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+Image latency for ego_view: 22.68 ms
+[DEBUG] No cached chunk yet, waiting...
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.143s)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.153s)[0m
+[92mZMQ: Sent latent action - frame: 1249, token shape: (64,)[0m
+Image latency for ego_view: 20.62 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.167s)[0m
+Image latency for ego_view: 16.42 ms
+Image latency for ego_view: 11.80 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.182s)[0m
+Image latency for ego_view: 10.92 ms
+[92mZMQ: Sent latent action - frame: 1299, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.175s)[0m
+Image latency for ego_view: 9.26 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.129s)[0m
+Image latency for ego_view: 7.58 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.160s)[0m
+Image latency for ego_view: 23.33 ms
+[92mZMQ: Sent latent action - frame: 1349, token shape: (64,)[0m
+Image latency for ego_view: 21.10 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.151s)[0m
+Image latency for ego_view: 20.37 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.143s)[0m
+Image latency for ego_view: 17.90 ms
+[92mZMQ: Sent latent action - frame: 1399, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.154s)[0m
+Image latency for ego_view: 15.22 ms
+Image latency for ego_view: 10.79 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.165s)[0m
+Image latency for ego_view: 8.72 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.180s)[0m
+[92mZMQ: Sent latent action - frame: 1449, token shape: (64,)[0m
+Image latency for ego_view: 5.51 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.174s)[0m
+Image latency for ego_view: 3.71 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.145s)[0m
+Image latency for ego_view: 20.79 ms
+Image latency for ego_view: 16.50 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.138s)[0m
+[92mZMQ: Sent latent action - frame: 1499, token shape: (64,)[0m
+Image latency for ego_view: 13.62 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.153s)[0m
+Image latency for ego_view: 9.76 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.124s)[0m
+Image latency for ego_view: 7.11 ms
+[92mZMQ: Sent latent action - frame: 1549, token shape: (64,)[0m
+Image latency for ego_view: 4.13 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.158s)[0m
+Image latency for ego_view: 21.47 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.151s)[0m
+Image latency for ego_view: 18.89 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.141s)[0m
+[92mZMQ: Sent latent action - frame: 1599, token shape: (64,)[0m
+Image latency for ego_view: 17.35 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.174s)[0m
+Image latency for ego_view: 15.69 ms
+Image latency for ego_view: 12.74 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.147s)[0m
+Image latency for ego_view: 11.27 ms
+[92mZMQ: Sent latent action - frame: 1649, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.158s)[0m
+Image latency for ego_view: 10.60 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.169s)[0m
+Image latency for ego_view: 8.26 ms
+Image latency for ego_view: 7.66 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.183s)[0m
+[92mZMQ: Sent latent action - frame: 1699, token shape: (64,)[0m
+Image latency for ego_view: 4.58 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.176s)[0m
+Image latency for ego_view: 2.54 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.168s)[0m
+Image latency for ego_view: 16.33 ms
+[92mZMQ: Sent latent action - frame: 1749, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.160s)[0m
+Image latency for ego_view: 13.63 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.133s)[0m
+Image latency for ego_view: 9.62 ms
+Image latency for ego_view: 10.22 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.165s)[0m
+[92mZMQ: Sent latent action - frame: 1799, token shape: (64,)[0m
+Image latency for ego_view: 8.29 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.177s)[0m
+Image latency for ego_view: 5.95 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.150s)[0m
+Image latency for ego_view: 3.29 ms
+Image latency for ego_view: 2.73 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.162s)[0m
+[92mZMQ: Sent latent action - frame: 1849, token shape: (64,)[0m
+Image latency for ego_view: 18.67 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.156s)[0m
+Image latency for ego_view: 16.29 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.149s)[0m
+Image latency for ego_view: 12.07 ms
+[92mZMQ: Sent latent action - frame: 1899, token shape: (64,)[0m
+Image latency for ego_view: 9.86 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.160s)[0m
+Image latency for ego_view: 7.09 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.151s)[0m
+Image latency for ego_view: 3.55 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.144s)[0m
+[92mZMQ: Sent latent action - frame: 1949, token shape: (64,)[0m
+Image latency for ego_view: 4.25 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.154s)[0m
+Image latency for ego_view: 22.15 ms
+Image latency for ego_view: 18.49 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.166s)[0m
+Image latency for ego_view: 17.07 ms
+[92mZMQ: Sent latent action - frame: 1999, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.182s)[0m
+Image latency for ego_view: 15.60 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.175s)[0m
+Image latency for ego_view: 12.45 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.147s)[0m
+Image latency for ego_view: 8.20 ms
+[92mZMQ: Sent latent action - frame: 2049, token shape: (64,)[0m
+Image latency for ego_view: 4.56 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.160s)[0m
+Image latency for ego_view: 2.71 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.151s)[0m
+Image latency for ego_view: 20.43 ms
+[92mZMQ: Sent latent action - frame: 2099, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.148s)[0m
+Image latency for ego_view: 18.95 ms
+Image latency for ego_view: 17.07 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.158s)[0m
+Image latency for ego_view: 13.99 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.153s)[0m
+[92mZMQ: Sent latent action - frame: 2149, token shape: (64,)[0m
+Image latency for ego_view: 5.22 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.141s)[0m
+Image latency for ego_view: 4.11 ms
+Image latency for ego_view: 22.08 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.175s)[0m
+Image latency for ego_view: 20.49 ms
+[92mZMQ: Sent latent action - frame: 2199, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.146s)[0m
+Image latency for ego_view: 16.73 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.158s)[0m
+Image latency for ego_view: 14.55 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.150s)[0m
+Image latency for ego_view: 12.74 ms
+[92mZMQ: Sent latent action - frame: 2249, token shape: (64,)[0m
+Image latency for ego_view: 10.69 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.160s)[0m
+Image latency for ego_view: 9.46 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.150s)[0m
+Image latency for ego_view: 6.92 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.143s)[0m
+[92mZMQ: Sent latent action - frame: 2299, token shape: (64,)[0m
+Image latency for ego_view: 3.64 ms
+Image latency for ego_view: 20.20 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.156s)[0m
+Image latency for ego_view: 18.43 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.169s)[0m
+Image latency for ego_view: 16.19 ms
+[92mZMQ: Sent latent action - frame: 2349, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.141s)[0m
+Image latency for ego_view: 13.54 ms
+Image latency for ego_view: 11.64 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.154s)[0m
+Image latency for ego_view: 7.48 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.166s)[0m
+[92mZMQ: Sent latent action - frame: 2399, token shape: (64,)[0m
+Image latency for ego_view: 6.16 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.181s)[0m
+Image latency for ego_view: 4.97 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.174s)[0m
+Image latency for ego_view: 21.80 ms
+[92mZMQ: Sent latent action - frame: 2449, token shape: (64,)[0m
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.147s)[0m
+Image latency for ego_view: 18.67 ms
+Image latency for ego_view: 14.46 ms
+[92mNew action chunk (prompt: "turn left and approach the trash bin", latency: 0.160s)[0m
+[92mSent ZMQ command: start control loop (planner mode)[0m
+Image latency for ego_view: 12.08 ms
+VLA inference loop terminated by user
+Shutdown complete.

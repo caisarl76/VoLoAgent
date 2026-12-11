@@ -1,0 +1,16 @@
+{
+  "execution_id": "0c3e890ef4e44524850bc7efa99b28e0",
+  "outcome": "interrupted",
+  "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be stationary on the floor with no progress made toward the goal.",
+  "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/e91414285b184e84a937e164b300b596",
+  "stopped_index": 0,
+  "paused": {
+    "runtime_id": "7aaba96f0f8a443a960e59fb5ceb7d30",
+    "execution_id": "0c3e890ef4e44524850bc7efa99b28e0",
+    "skill_id": "approach_brown_table",
+    "phase": "PAUSED",
+    "inference_epoch": 3,
+    "started_at": 1119606.900075184,
+    "reason": null
+  }
+}

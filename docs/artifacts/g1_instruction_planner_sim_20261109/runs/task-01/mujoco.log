@@ -1,0 +1,123 @@
+1794292573.287636 [37]     python: selected interface "lo" is not multicast-capable: disabling multicast
+Sensor server running at tcp://*:11555
+Image publishing subprocess started with 1 cameras on ZMQ port 11555
+Image publish frequency:  32.29517840368357
+Image publish frequency:  32.84163710820355
+[Sensor server] Message sent: 100, message dropped: 0
+Image publish frequency:  31.5465567556184
+Image publish frequency:  31.5136105789098
+[Sensor server] Message sent: 200, message dropped: 0
+Image publish frequency:  30.42856624661748
+Image publish frequency:  30.154890288442182
+[Sensor server] Message sent: 300, message dropped: 0
+Image publish frequency:  30.091717844228892
+Image publish frequency:  28.941204071071244
+[Sensor server] Message sent: 400, message dropped: 0
+Image publish frequency:  31.08457593454481
+Image publish frequency:  32.633895087375315
+[Sensor server] Message sent: 500, message dropped: 0
+Image publish frequency:  35.2125190993502
+Image publish frequency:  32.791312573782925
+[Sensor server] Message sent: 600, message dropped: 0
+Image publish frequency:  34.87116727635517
+Image publish frequency:  32.149622112185924
+[Sensor server] Message sent: 700, message dropped: 0
+Image publish frequency:  32.978236256132845
+ElasticBand enable: False
+Image publish frequency:  32.54198573966747
+[Sensor server] Message sent: 800, message dropped: 0
+Image publish frequency:  33.31430250752575
+Image publish frequency:  32.40997110049917
+[Sensor server] Message sent: 900, message dropped: 0
+Image publish frequency:  32.79387641811117
+Image publish frequency:  32.876904746974354
+[Sensor server] Message sent: 1000, message dropped: 0
+Image publish frequency:  32.71381773936917
+Image publish frequency:  31.01676440355846
+[Sensor server] Message sent: 1100, message dropped: 0
+Image publish frequency:  32.42099404807915
+Image publish frequency:  32.66846327595607
+[Sensor server] Message sent: 1200, message dropped: 0
+Image publish frequency:  33.01327834142732
+Image publish frequency:  32.656000124572756
+[Sensor server] Message sent: 1300, message dropped: 0
+Image publish frequency:  32.94352723102782
+Image publish frequency:  32.14321623444302
+[Sensor server] Message sent: 1400, message dropped: 0
+Image publish frequency:  32.51726142944638
+Image publish frequency:  34.055732380643065
+[Sensor server] Message sent: 1500, message dropped: 0
+Image publish frequency:  32.43980045632082
+Image publish frequency:  33.03902323749508
+[Sensor server] Message sent: 1600, message dropped: 0
+Image publish frequency:  33.354836657441865
+Image publish frequency:  32.708460380713234
+[Sensor server] Message sent: 1700, message dropped: 0
+Image publish frequency:  31.623143387065156
+Image publish frequency:  34.69090608328853
+[Sensor server] Message sent: 1800, message dropped: 0
+Image publish frequency:  30.487399600218062
+Image publish frequency:  32.30438164775834
+[Sensor server] Message sent: 1900, message dropped: 0
+Image publish frequency:  33.83867688584107
+Image publish frequency:  31.484750444763055
+[Sensor server] Message sent: 2000, message dropped: 0
+Image publish frequency:  31.922551183499504
+Image publish frequency:  32.91147345459111
+[Sensor server] Message sent: 2100, message dropped: 0
+Image publish frequency:  32.272565690762896
+Image publish frequency:  32.99873333071083
+[Sensor server] Message sent: 2200, message dropped: 0
+Image publish frequency:  33.11676088810283
+Image publish frequency:  32.45285237885224
+[Sensor server] Message sent: 2300, message dropped: 0
+Image publish frequency:  33.3914815699387
+Image publish frequency:  32.10213156786958
+[Sensor server] Message sent: 2400, message dropped: 0
+Image publish frequency:  33.25408113915119
+Image publish frequency:  32.82724291494807
+[Sensor server] Message sent: 2500, message dropped: 0
+Image publish frequency:  31.993165522501908
+Image publish frequency:  32.93059481188367
+[Sensor server] Message sent: 2600, message dropped: 0
+Image publish frequency:  33.136906972150896
+Exception ignored in: <function Renderer.__del__ at 0x783cfef57400>
+Traceback (most recent call last):
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/rendering/classic/renderer.py", line 343, in __del__
+    self.close()
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/rendering/classic/renderer.py", line 329, in close
+    self._gl_context.free()
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/egl/__init__.py", line 131, in free
+    EGL.eglMakeCurrent(EGL_DISPLAY, EGL.EGL_NO_SURFACE,
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/OpenGL/error.py", line 230, in glCheckError
+    raise self._errorClass(
+OpenGL.raw.EGL._errors.EGLError: EGLError(
+	err = EGL_NOT_INITIALIZED,
+	baseOperation = eglMakeCurrent,
+	cArguments = (
+		<OpenGL._opaque.EGLDisplay_pointer object at 0x783caa778dc0>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x783d0af4a640>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x783d0af4a640>,
+		<OpenGL._opaque.EGLContext_pointer object at 0x783d0af4ab40>,
+	),
+	result = 0
+)
+Exception ignored in: <function GLContext.__del__ at 0x783d0afebeb0>
+Traceback (most recent call last):
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/egl/__init__.py", line 138, in __del__
+    self.free()
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/mujoco/egl/__init__.py", line 131, in free
+    EGL.eglMakeCurrent(EGL_DISPLAY, EGL.EGL_NO_SURFACE,
+  File "/home/jihun/work/GR00T-WholeBodyControl/.venv_sim/lib/python3.10/site-packages/OpenGL/error.py", line 230, in glCheckError
+    raise self._errorClass(
+OpenGL.raw.EGL._errors.EGLError: EGLError(
+	err = EGL_NOT_INITIALIZED,
+	baseOperation = eglMakeCurrent,
+	cArguments = (
+		<OpenGL._opaque.EGLDisplay_pointer object at 0x783caa778dc0>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x783d0af4a640>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x783d0af4a640>,
+		<OpenGL._opaque.EGLContext_pointer object at 0x783d0af4ab40>,
+	),
+	result = 0
+)

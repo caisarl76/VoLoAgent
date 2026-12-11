@@ -1,0 +1,16 @@
+0. approach_brown_table  approach brown table
+1. pick_apple  pick the apple
+2. turn_left_approach_trash_bin  turn left and approach the trash bin
+3. put_in_trash_bin  put it in to the trash bin
+Enter to start, q to end
+approach_brown_table stopped: The target object (brown table) is not visible in the current scene, and the robot appears to be stationary on the floor with no progress made toward the goal. (resumable)
+Enter to retry, d to mark done, q to end
+approach_brown_table stopped: The target object (brown table) is not visible in the current scene, and the robot appears to be on an empty floor. The subgoal cannot be completed from this state. (resumable)
+Enter to retry, d to mark done, q to end
+pick_apple stopped: The apple is not visible in the scene, making the subgoal impossible to complete from the current state. (resumable)
+Enter to retry, d to mark done, q to end
+turn_left_approach_trash_bin stopped: Planner stop budget reached (resumable)
+Enter to retry, d to mark done, q to end
+put_in_trash_bin stopped: The robot's grippers are empty and no trash bin is visible in the scene, making it impossible to complete the subgoal 'put it in to the trash bin'. (resumable)
+Enter to retry, d to mark done, q to end
+{"outcome": "completed", "reason": "put_in_trash_bin marked done by operator", "skills": ["approach_brown_table", "pick_apple", "turn_left_approach_trash_bin", "put_in_trash_bin"], "operator_marked": [0, 1, 2, 3], "sessions": ["/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/e91414285b184e84a937e164b300b596", "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/9e18f08e9adc486195f24b9056f71d22", "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/beb390330bfa47feaf0c4a5c0a2780e6", "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/964337d182b742d78d01f6d0878d3e80", "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/fcaac442e0654e0294a27dc91c9d3ae3"], "task_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188"}

@@ -1,0 +1,177 @@
+Connecting to PolicyServer at 127.0.0.1:15558...
+Harness policy connects and prewarms on its inference worker; outputs stay paused.
+[ZMQStateSubscriber] Connected to tcp://127.0.0.1:11557 (topic: g1_debug)
+[92mZMQ action socket bound to tcp://127.0.0.1:11556[0m
+[92mUsing embodiment tag: unitree_g1_sonic[0m
+[ZMQKeyboardSubscriber] Connected to tcp://127.0.0.1:11580
+Starting the policy loop with language prompt: approach brown table
+Initialized composed camera client sensor
+Image latency for ego_view: 13.53 ms
+Image latency for ego_view: 12.35 ms
+Image latency for ego_view: 8.10 ms
+Image latency for ego_view: 4.41 ms
+Image latency for ego_view: 21.19 ms
+Image latency for ego_view: 18.11 ms
+Image latency for ego_view: 14.72 ms
+Image latency for ego_view: 11.92 ms
+Image latency for ego_view: 7.25 ms
+Image latency for ego_view: 9.72 ms
+Image latency for ego_view: 4.50 ms
+Image latency for ego_view: 19.54 ms
+Image latency for ego_view: 13.33 ms
+Image latency for ego_view: 22.04 ms
+Image latency for ego_view: 9.94 ms
+Image latency for ego_view: 16.39 ms
+Image latency for ego_view: 18.15 ms
+Image latency for ego_view: 7.65 ms
+Image latency for ego_view: 16.31 ms
+Image latency for ego_view: 16.26 ms
+Image latency for ego_view: 8.99 ms
+Image latency for ego_view: 15.00 ms
+Image latency for ego_view: 4.70 ms
+Image latency for ego_view: 11.75 ms
+Image latency for ego_view: 17.31 ms
+Image latency for ego_view: 3.48 ms
+Image latency for ego_view: 12.04 ms
+Image latency for ego_view: 4.00 ms
+Image latency for ego_view: 10.71 ms
+Image latency for ego_view: 17.48 ms
+Image latency for ego_view: 3.27 ms
+Image latency for ego_view: 2.74 ms
+Image latency for ego_view: 10.16 ms
+Image latency for ego_view: 14.81 ms
+Image latency for ego_view: 11.66 ms
+Image latency for ego_view: 16.00 ms
+Image latency for ego_view: 18.23 ms
+Image latency for ego_view: 10.68 ms
+Image latency for ego_view: 19.34 ms
+Image latency for ego_view: 8.17 ms
+Image latency for ego_view: 3.31 ms
+Image latency for ego_view: 22.05 ms
+Image latency for ego_view: 14.59 ms
+Image latency for ego_view: 12.95 ms
+Image latency for ego_view: 10.18 ms
+Image latency for ego_view: 8.20 ms
+Image latency for ego_view: 4.20 ms
+Image latency for ego_view: 4.33 ms
+Image latency for ego_view: 8.23 ms
+Image latency for ego_view: 5.13 ms
+Image latency for ego_view: 5.03 ms
+Image latency for ego_view: 3.45 ms
+Image latency for ego_view: 20.62 ms
+Image latency for ego_view: 19.15 ms
+Image latency for ego_view: 18.36 ms
+Image latency for ego_view: 14.19 ms
+Image latency for ego_view: 12.14 ms
+Image latency for ego_view: 10.28 ms
+Image latency for ego_view: 8.30 ms
+Image latency for ego_view: 9.12 ms
+Image latency for ego_view: 7.31 ms
+Image latency for ego_view: 10.94 ms
+Image latency for ego_view: 10.42 ms
+Image latency for ego_view: 5.58 ms
+Image latency for ego_view: 21.41 ms
+Image latency for ego_view: 19.47 ms
+Image latency for ego_view: 13.88 ms
+Image latency for ego_view: 12.01 ms
+Image latency for ego_view: 7.76 ms
+Image latency for ego_view: 3.75 ms
+Image latency for ego_view: 20.00 ms
+Image latency for ego_view: 15.13 ms
+Image latency for ego_view: 10.96 ms
+Image latency for ego_view: 6.51 ms
+Starting C++ control loop in PLANNER mode...
+[92mSent ZMQ command: start control loop (planner mode)[0m
+Started C++ control loop in PLANNER mode
+Press 'i' to prepare calib_full and arm inference
+[ZMQStateSubscriber] Connected to tcp://127.0.0.1:11557 (topic: g1_debug)
+Image latency for ego_view: 3.67 ms
+Image latency for ego_view: 18.27 ms
+Image latency for ego_view: 10.65 ms
+Image latency for ego_view: 6.80 ms
+Image latency for ego_view: 3.39 ms
+Image latency for ego_view: 21.52 ms
+Image latency for ego_view: 15.29 ms
+Image latency for ego_view: 11.42 ms
+Image latency for ego_view: 7.63 ms
+Image latency for ego_view: 2.30 ms
+Image latency for ego_view: 18.78 ms
+Image latency for ego_view: 13.38 ms
+[92mSent ZMQ command: start control loop (pose mode)[0m
+[DEBUG] No cached chunk yet, waiting...
+Image latency for ego_view: 9.42 ms
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[92mNew action chunk (prompt: "approach brown table", latency: 0.182s)[0m
+[92mNew action chunk (prompt: "approach brown table", latency: 0.170s)[0m
+Image latency for ego_view: 7.61 ms
+Image latency for ego_view: 22.32 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.164s)[0m
+Image latency for ego_view: 15.09 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.197s)[0m
+[92mZMQ: Sent latent action - frame: 49, token shape: (64,)[0m
+Image latency for ego_view: 14.11 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.150s)[0m
+Image latency for ego_view: 11.81 ms
+Image latency for ego_view: 5.45 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.180s)[0m
+[92mZMQ: Sent latent action - frame: 99, token shape: (64,)[0m
+Image latency for ego_view: 22.67 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.195s)[0m
+Image latency for ego_view: 20.80 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.146s)[0m
+Image latency for ego_view: 17.22 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.157s)[0m
+Image latency for ego_view: 18.05 ms
+[92mZMQ: Sent latent action - frame: 149, token shape: (64,)[0m
+Image latency for ego_view: 16.58 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.143s)[0m
+Image latency for ego_view: 15.07 ms
+[92mNew action chunk (prompt: "approach brown table", latency: 0.176s)[0m
+Image latency for ego_view: 14.55 ms
+[92mSent ZMQ command: start control loop (planner mode)[0m
+[92mSent ZMQ command: start control loop (pose mode)[0m
+[DEBUG] No cached chunk yet, waiting...
+Image latency for ego_view: 12.79 ms
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[DEBUG] No cached chunk yet, waiting...
+[92mNew action chunk (prompt: "pick the apple", latency: 0.152s)[0m
+[92mZMQ: Sent latent action - frame: 199, token shape: (64,)[0m
+[92mNew action chunk (prompt: "pick the apple", latency: 0.183s)[0m
+Image latency for ego_view: 10.20 ms
+Image latency for ego_view: 7.24 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.198s)[0m
+Image latency for ego_view: 4.93 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.169s)[0m
+Image latency for ego_view: 3.47 ms
+[92mZMQ: Sent latent action - frame: 249, token shape: (64,)[0m
+[92mNew action chunk (prompt: "pick the apple", latency: 0.180s)[0m
+Image latency for ego_view: 19.62 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.170s)[0m
+Image latency for ego_view: 17.93 ms
+Image latency for ego_view: 14.44 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.180s)[0m
+[92mZMQ: Sent latent action - frame: 299, token shape: (64,)[0m
+Image latency for ego_view: 10.70 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.174s)[0m
+Image latency for ego_view: 7.10 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.147s)[0m
+Image latency for ego_view: 3.07 ms
+[92mZMQ: Sent latent action - frame: 349, token shape: (64,)[0m
+[92mNew action chunk (prompt: "pick the apple", latency: 0.159s)[0m
+Image latency for ego_view: 22.44 ms
+Image latency for ego_view: 18.96 ms
+[92mNew action chunk (prompt: "pick the apple", latency: 0.170s)[0m
+Image latency for ego_view: 16.28 ms
+[92mSent ZMQ command: start control loop (planner mode)[0m
+VLA inference loop terminated by user
+Shutdown complete.

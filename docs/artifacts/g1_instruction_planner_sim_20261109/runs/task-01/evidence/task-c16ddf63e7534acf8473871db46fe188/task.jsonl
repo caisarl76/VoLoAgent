@@ -1,0 +1,26 @@
+{"event": "plan", "t": 1794292605.915648, "skills": ["approach_brown_table", "pick_apple", "turn_left_approach_trash_bin", "put_in_trash_bin"]}
+{"event": "answer", "t": 1794292608.9160275, "prompt": "Enter to start, q to end", "answer": "start"}
+{"event": "session", "t": 1794292610.7688375, "outcome": "interrupted", "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be stationary on the floor with no progress made toward the goal.", "stopped_index": 0, "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/e91414285b184e84a937e164b300b596"}
+{"event": "stop", "t": 1794292610.7688994, "index": 0, "skill": "approach_brown_table", "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be stationary on the floor with no progress made toward the goal.", "resumable": true}
+{"event": "answer", "t": 1794292613.7692304, "prompt": "Enter to retry, d to mark done, q to end", "answer": "retry"}
+{"event": "recheck", "t": 1794292613.780745, "ok": true}
+{"event": "session", "t": 1794292615.6700048, "outcome": "interrupted", "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be on an empty floor. The subgoal cannot be completed from this state.", "stopped_index": 0, "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/9e18f08e9adc486195f24b9056f71d22"}
+{"event": "stop", "t": 1794292615.6700468, "index": 0, "skill": "approach_brown_table", "reason": "The target object (brown table) is not visible in the current scene, and the robot appears to be on an empty floor. The subgoal cannot be completed from this state.", "resumable": true}
+{"event": "answer", "t": 1794292618.6704113, "prompt": "Enter to retry, d to mark done, q to end", "answer": "done"}
+{"event": "recheck", "t": 1794292618.682306, "ok": true}
+{"event": "operator_marked", "t": 1794292618.6825585, "index": 0, "skill": "approach_brown_table"}
+{"event": "session", "t": 1794292620.1501696, "outcome": "interrupted", "reason": "The apple is not visible in the scene, making the subgoal impossible to complete from the current state.", "stopped_index": 0, "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/beb390330bfa47feaf0c4a5c0a2780e6"}
+{"event": "stop", "t": 1794292620.1502233, "index": 1, "skill": "pick_apple", "reason": "The apple is not visible in the scene, making the subgoal impossible to complete from the current state.", "resumable": true}
+{"event": "answer", "t": 1794292623.1505558, "prompt": "Enter to retry, d to mark done, q to end", "answer": "done"}
+{"event": "recheck", "t": 1794292623.1617663, "ok": true}
+{"event": "operator_marked", "t": 1794292623.1620257, "index": 1, "skill": "pick_apple"}
+{"event": "session", "t": 1794292648.5707703, "outcome": "interrupted", "reason": "Planner stop budget reached", "stopped_index": 0, "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/964337d182b742d78d01f6d0878d3e80"}
+{"event": "stop", "t": 1794292648.5708158, "index": 2, "skill": "turn_left_approach_trash_bin", "reason": "Planner stop budget reached", "resumable": true}
+{"event": "answer", "t": 1794292651.5711565, "prompt": "Enter to retry, d to mark done, q to end", "answer": "done"}
+{"event": "recheck", "t": 1794292651.582612, "ok": true}
+{"event": "operator_marked", "t": 1794292651.582831, "index": 2, "skill": "turn_left_approach_trash_bin"}
+{"event": "session", "t": 1794292653.3492155, "outcome": "interrupted", "reason": "The robot's grippers are empty and no trash bin is visible in the scene, making it impossible to complete the subgoal 'put it in to the trash bin'.", "stopped_index": 0, "evidence_dir": "/home/jihun/work/VoLoAgent/docs/artifacts/g1_instruction_planner_sim_20261109/runs/task-01/evidence/task-c16ddf63e7534acf8473871db46fe188/fcaac442e0654e0294a27dc91c9d3ae3"}
+{"event": "stop", "t": 1794292653.349298, "index": 3, "skill": "put_in_trash_bin", "reason": "The robot's grippers are empty and no trash bin is visible in the scene, making it impossible to complete the subgoal 'put it in to the trash bin'.", "resumable": true}
+{"event": "answer", "t": 1794292656.3496368, "prompt": "Enter to retry, d to mark done, q to end", "answer": "done"}
+{"event": "recheck", "t": 1794292656.361196, "ok": true}
+{"event": "operator_marked", "t": 1794292656.361417, "index": 3, "skill": "put_in_trash_bin"}
