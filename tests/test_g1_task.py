@@ -270,6 +270,7 @@ class HeldMonitor(ScriptedMonitor):
         self.release = threading.Event()
 
     def check(self, frame):
+        self.worker = threading.current_thread()
         self.release.wait(5)
         return super().check(frame)
 
@@ -290,6 +291,32 @@ def test_time_limit_pauses_while_a_vlm_reply_is_held_and_the_late_complete_start
     assert r.outcome == "ended" and fake.calls.count("start_manipulation") == 1 and "cancel" not in fake.calls
     assert "approach_brown_table stopped: skill time limit 0.3 s reached" in out
     assert "check position and free space before retry (resumable)" in out
+
+
+def test_time_limit_wins_when_status_poll_returns_after_deadline(tmp_path):
+    monitor = HeldMonitor()
+
+    def setup(fake):
+        original_status = fake.status
+        polls = 0
+
+        def status():
+            nonlocal polls
+            if fake.phase == "MANIPULATING" and threading.current_thread() is threading.main_thread():
+                polls += 1
+                if polls == 2:  # VLM check was launched after the first status poll
+                    time.sleep(max(0, fake.started_at + 0.32 - time.monotonic()))
+                    monitor.release.set()
+                    monitor.worker.join(timeout=1)
+            return original_status()
+
+        fake.status = status
+
+    fake, result, out = go(tmp_path, "\nq\n", setup=setup, monitor=monitor,
+                         profile=limited(trash_profile(), 0.3))
+    assert result.outcome == "ended"
+    assert "skill time limit 0.3 s reached" in out
+    assert fake.phase == "PAUSED" and fake.calls.count("start_manipulation") == 1
 
 
 def test_time_limit_restarts_with_each_attempt(tmp_path):

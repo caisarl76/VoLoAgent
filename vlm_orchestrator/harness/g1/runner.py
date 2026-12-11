@@ -264,6 +264,9 @@ class HarnessRunner:
                 or status.phase != "MANIPULATING"
             ):
                 raise MissionInterrupted("Manipulation state changed")
+            # A blocking status RPC can return after the attempt expired.
+            if time.monotonic() >= deadline:
+                break
             if pending is not None and not pending.is_alive():
                 decision, error = decisions.get_nowait()
                 pending = None
@@ -293,6 +296,8 @@ class HarnessRunner:
                     )
                     raise stop(decision.reason or "Operator inspection required")
                 if decision.outcome == "complete":
+                    if time.monotonic() >= deadline:
+                        break
                     paused = self._pause(execution)
                     if skill.completion_action == "hold":
                         self._wait_paused_hold(paused, status.telemetry_index)
