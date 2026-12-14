@@ -41,13 +41,30 @@ The deploy binary is the 2026-10-27 build (`~/GR00T-WholeBodyControl-deploy-2026
 
 1. Power up, stand and reset the robot **away from the case**. SONIC's standing pose reaches into a desk-height case.
 2. Start the deploy (T1) with `--harness-planner-hold`, and wait for it to hold the stance.
-   From `~/GR00T-WholeBodyControl-deploy-20261027/gear_sonic_deploy`:
+   In a new PC2 shell, set up the environment first:
+   ```bash
+   cd ~/GR00T-WholeBodyControl-deploy-20261027/gear_sonic_deploy
+   conda deactivate
+   source scripts/setup_env.sh
+   export LD_PRELOAD="$(pwd)/thirdparty/unitree_sdk2/thirdparty/lib/aarch64/libddsc.so:$(pwd)/thirdparty/unitree_sdk2/thirdparty/lib/aarch64/libddscxx.so"
+   ```
+   - `conda deactivate`: PC2's `~/.bashrc` activates conda base, whose libraries can shadow the system libraries the deploy was built against.
+   - `setup_env.sh`: runs `sudo jetson_clocks` (fixed maximum clocks for a steady control loop; it may ask for the sudo password) and puts TensorRT, CUDA and ONNX Runtime on `LD_LIBRARY_PATH`.
+   - `LD_PRELOAD`: the deploy talks to the motors through CycloneDDS. PC2 has a second CycloneDDS in `/usr/local/lib`; the preload makes the deploy load the copy bundled with its Unitree SDK.
+
+   Then start the deploy from the same shell:
    `just run g1_deploy_onnx_ref enP8p1s0 policy/sonic_v1_1/model_decoder.onnx reference/example/ --obs-config policy/sonic_v1_1/observation_config.yaml --encoder-file policy/sonic_v1_1/model_encoder.onnx --planner-file planner/target_vel/V2/planner_sonic.onnx --input-type zmq_manager --output-type all --zmq-host localhost --harness-planner-hold`
    - The models are in `policy/sonic_v1_1/`. This folder has no `policy/release/` models, so the upstream example command aborts with "Cannot find ONNX mode at path: policy/release/model_decoder.onnx".
 3. Start the camera server on port 5555, before T2. It needs the camera venv, because the harness venv has no `pyrealsense2`:
    `cd ~/GR00T-WholeBodyControl && .venv_camera/bin/python -u -m gear_sonic.camera.composed_camera --ego-view-camera realsense --realsense-enable-depth --port 5555`
    - Without it the harness gets no observations: `status` shows `observation_age_s: null` and `policy_ready: false`, and `loop` faults with "Policy prewarm unavailable".
-4. Start the native harness (T2). Then send **`k` once**. The harness does not read keys from its own terminal: it subscribes to ZMQ port 5580, so send the key from a PC2 shell:
+4. Start the native harness (T2) from the loop folder. Remove a stale socket first:
+   ```bash
+   cd ~/GR00T-WholeBodyControl-loop-<date>
+   rm -f /tmp/volo-g1-harness.sock
+   PYTHONPATH=$PWD ~/GR00T-WholeBodyControl-harness-20261022/venv/bin/python -u -m gear_sonic.scripts.run_vla_inference --harness-endpoint ipc:///tmp/volo-g1-harness.sock --harness-profile session-profile.yaml --camera-host 127.0.0.1 --camera-port 5555 2>&1 | tee harness-$(date +%H%M%S).log
+   ```
+   Then send **`k` once**. The harness does not read keys from its own terminal: it subscribes to ZMQ port 5580, so send the key from a PC2 shell:
    `~/GR00T-WholeBodyControl-harness-20261022/venv/bin/python -c "import zmq,sys,time; s=zmq.Context().socket(zmq.XPUB); s.bind('tcp://127.0.0.1:5580'); s.poll(120000) or sys.exit('no key subscriber in 120 s: is T2 running?'); s.recv(); s.send_string('k'); time.sleep(0.5)"`
    - The sender waits until the harness subscribes, which happens late in its startup. A plain PUB sender with a fixed sleep can send before then; the key is dropped and T1 stays at "Init Done".
    - This starts the deploy's C++ control loop in PLANNER mode, and the robot goes to planner standing.
