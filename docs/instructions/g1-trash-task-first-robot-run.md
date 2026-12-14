@@ -31,6 +31,12 @@ VLA's motion tokens. Only `max_duration_s` bounds them, and only in time:
 
 For each walking skill, record:
 
+- for an attempt that stops because it reaches `max_duration_s`, the delay from the limit to the pause
+  request. In `events.jsonl`, match the `skill_start` event to the `request` event where `method` is
+  `pause_manipulation` and `params.execution_id` matches the skill's `execution_id`. Calculate the delay
+  in seconds as `request.at - (skill_start.started_at + max_duration_s)`, using the limit configured for
+  that attempt. Leave out attempts that the VLM stopped first with a complete decision. Both times
+  use one monotonic clock only when `task` runs on PC2 with the native harness;
 - the time from the pause request (`pause_manipulation` in the session evidence) to the robot standing
   still;
 - the distance the robot moves after the pause request;
