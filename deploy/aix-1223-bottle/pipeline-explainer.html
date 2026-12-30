@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물병 전달 파이프라인 구성</title>
+<meta name="claude:search" content="휴머노이드 로봇이 책상 위 물병을 집어 사람에게 건네는 자율 루프의 구성도와 설명. 워크스테이션의 두 추론 서버와 로봇 PC의 일곱 프로세스, 그 사이의 데이터 흐름을 그림으로 보여 주고, 단계 버튼을 누르면 그 단계에서 일하는 부분이 강조된다. 판단 규칙, 임계값, 버전, 실험 결과를 함께 정리한 시스템 아키텍처 문서.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f3ece8);--mut:light-dark(#5c5c5c,#b5aaa4);--line:light-dark(#d9d9d9,#3a302c);--acc:#ff4a1c;--soft:light-dark(#fff1ec,#2a1610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Sofia Sans Condensed","Noto Sans KR",sans-serif;font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px)}
+h3{font-size:18px;margin:0 0 .3em}
+p{max-width:70ch;margin:.4em 0 .9em}
+.lead{font-size:17px;color:var(--mut)}
+.hero{background:var(--ink);color:var(--bg)}
+.hero .lead{color:inherit;opacity:.8}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 0}
+.figs div{display:flex;flex-direction:column}
+.figs b{font:800 clamp(30px,4vw,44px)/1 "Sofia Sans Condensed","Noto Sans KR",sans-serif}
+.figs b.hot{color:var(--acc)}
+.figs span{font-size:14px;opacity:.8}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;border-bottom:1px solid var(--line);padding-block:12px}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--acc)}
+.explore{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.explore{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.diagram{overflow-x:auto}
+.diagram svg{width:100%;min-width:620px;height:auto;display:block;color:var(--ink)}
+svg text{font-family:"Noto Sans KR",sans-serif}
+svg [data-c],svg [data-e]{transition:opacity .25s}
+svg.dim [data-c]:not(.on),svg.dim [data-e]:not(.on){opacity:.22}
+svg [data-c].on rect.box{stroke:var(--acc);stroke-width:3}
+svg [data-e].on path,svg [data-e].on line{stroke:var(--acc)}
+svg [data-e].on text{fill:var(--acc)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.steps button{font:600 15px "Instrument Sans","Noto Sans KR",sans-serif;min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.steps button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel h3{font-size:22px}
+.panel .when{color:var(--acc);font-weight:600;margin:0 0 6px}
+.panel ul{padding-left:1.1em;margin:.3em 0}
+.panel li{margin:.25em 0}
+.tl{margin:10px 0 0}
+.tl .row{display:flex;height:38px;border-radius:4px;overflow:hidden}
+.tl .seg{display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;border-right:2px solid var(--bg)}
+.tl .keys{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px}
+.tl .keys i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.comp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}
+@media(max-width:760px){.comp{grid-template-columns:minmax(0,1fr)}}
+.comp article{border-top:2px solid var(--ink);padding:14px 0 22px}
+.comp .where{font-size:14px;color:var(--acc);font-weight:600;margin:0 0 6px}
+.comp dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:15px}
+.comp dt{color:var(--mut)}
+.comp dd{margin:0}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;background:var(--soft);padding:1px 4px;border-radius:3px}
+.flow table,.ver table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:600}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 40px}
+.rules section{border-top:2px solid var(--ink);padding:14px 0 18px}
+.rules ul{padding-left:1.1em;margin:.3em 0}
+.rules li{margin:.3em 0}
+blockquote{margin:8px 0;padding:8px 12px;background:var(--soft);font-size:14px;border-radius:4px}
+.res .bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5em;gap:12px;align-items:center;margin:10px 0}
+.res .track{height:26px;background:var(--line);border-radius:3px;overflow:hidden}
+.res .fill{height:100%;background:var(--acc)}
+.res .fill.un{background:repeating-linear-gradient(45deg,var(--mut) 0 6px,transparent 6px 12px)}
+.res .num{font:800 22px "Sofia Sans Condensed",sans-serif}
+.res small{display:block;color:var(--mut);font-size:13px}
+.ops{counter-reset:o;list-style:none;padding:0;margin:0}
+.ops li{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ops li::before{counter-increment:o;content:counter(o);font:800 26px/1 "Sofia Sans Condensed",sans-serif;color:var(--acc)}
+.warn{background:var(--acc);color:#fff}
+.warn h2{color:#fff}
+.warn ul{padding-left:1.1em}
+.warn li{margin:.4em 0;max-width:80ch}
+.warn code{background:rgba(0,0,0,.18);color:#fff}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){svg [data-c],svg [data-e]{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>물병 전달 파이프라인은 서버 2개와 로봇 PC 프로세스 7개로 돈다</h1>
+    <p class="lead">로봇 G1(222)이 책상 위 물병을 집어 사람에게 내밀고, 사람이 가져가면 팔을 돌려 다음 물병을 기다린다. 물병이 있는지는 VLM이 보고, 집고 내미는 동작은 VLA 정책 하나가 만든다. 모터에 명령을 보내는 것은 SONIC deploy뿐이다.</p>
+    <div class="figs">
+      <div><b class="hot">10/10</b><span>pr21-1208-r1, 위치 1곳 (12-08)</span></div>
+      <div><b>10/10 · 9/10</b><span>r41 · r42, 위치 5곳 × 2회</span></div>
+      <div><b>8.2 s</b><span>정책 episode 중앙값</span></div>
+      <div><b>13.2 s</b><span>물병이 보임 → 로봇이 내밂</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="band" style="padding-block:0">
+  <nav class="scroll wrap" aria-label="섹션">
+    <a href="#map">구성도</a><a href="#parts">구성 요소</a><a href="#flow">데이터 흐름</a><a href="#rules">판단 규칙</a><a href="#ops">운영 순서</a><a href="#versions">버전과 파일</a><a href="#results">결과</a><a href="#limits">한계</a>
+  </nav>
+</div>
+
+<section class="band" id="map">
+  <div class="wrap">
+    <h2>한 trial에서 일하는 부분</h2>
+    <p class="lead">단계를 누르면 그 단계에서 쓰이는 프로세스와 연결이 강조된다. 화살표의 글은 오가는 데이터와 포트다.</p>
+    <div class="steps" id="steps" role="group" aria-label="파이프라인 단계"></div>
+    <div class="explore">
+      <figure class="diagram">
+        <svg id="sys" viewBox="0 0 1000 600" role="img" aria-label="워크스테이션의 VLM과 VLA 서버, 로봇 PC2의 일곱 프로세스, 로봇 본체 사이의 연결 구성도">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55">
+            <rect x="16" y="36" width="256" height="532" rx="10" stroke-dasharray="5 5"/>
+            <rect x="312" y="36" width="452" height="532" rx="10" stroke-dasharray="5 5"/>
+          </g>
+          <text x="30" y="62" font-size="15" font-weight="800" fill="currentColor">워크스테이션 192.168.0.62</text>
+          <text x="326" y="62" font-size="15" font-weight="800" fill="currentColor">PC2 192.168.0.222 (로봇 안의 Jetson)</text>
+
+          <g data-c="vlm"><rect class="box" x="36" y="100" width="216" height="120" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="50" y="130" font-size="15" font-weight="800" fill="currentColor">VLM 서버</text>
+            <text x="50" y="154" font-size="13" fill="currentColor">Qwen3-VL-4B-Instruct</text>
+            <text x="50" y="176" font-size="13" fill="currentColor">GPU 0 · HTTP :8301</text>
+            <text x="50" y="198" font-size="13" fill="var(--mut)">물병, 손, 빈 케이스 판단</text></g>
+          <g data-c="vla"><rect class="box" x="36" y="330" width="216" height="130" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="50" y="360" font-size="15" font-weight="800" fill="currentColor">VLA 정책 서버 (s08)</text>
+            <text x="50" y="384" font-size="13" fill="currentColor">GR00T N1.7 fine-tune</text>
+            <text x="50" y="406" font-size="13" fill="currentColor">GPU 1 · ZMQ :5571</text>
+            <text x="50" y="428" font-size="13" fill="var(--mut)">집기 → 내밀기 동작 생성</text></g>
+
+          <g data-c="runner"><rect class="box" x="332" y="90" width="190" height="86" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="346" y="118" font-size="15" font-weight="800" fill="currentColor">T3 loop runner</text>
+            <text x="346" y="140" font-size="13" fill="currentColor">단계 진행, 게이트, 정지</text>
+            <text x="346" y="160" font-size="13" fill="var(--mut)">vlm_orchestrator</text></g>
+          <g data-c="verdict"><rect class="box" x="572" y="90" width="172" height="86" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="586" y="118" font-size="15" font-weight="800" fill="currentColor">T4 판정 콘솔</text>
+            <text x="586" y="140" font-size="13" fill="currentColor">s / f 번호 / r / e</text>
+            <text x="586" y="160" font-size="13" fill="var(--mut)">results.jsonl</text></g>
+          <g data-c="harness"><rect class="box" x="332" y="262" width="190" height="96" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="346" y="290" font-size="15" font-weight="800" fill="currentColor">T2 native harness</text>
+            <text x="346" y="312" font-size="13" fill="currentColor">50 Hz 제어, 감지기, guard</text>
+            <text x="346" y="334" font-size="13" fill="var(--mut)">run_vla_inference</text></g>
+          <g data-c="cam"><rect class="box" x="572" y="206" width="172" height="62" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="586" y="232" font-size="15" font-weight="800" fill="currentColor">T0 카메라 서버</text>
+            <text x="586" y="254" font-size="13" fill="currentColor">ZMQ :5555</text></g>
+          <g data-c="key"><rect class="box" x="572" y="290" width="172" height="56" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="586" y="314" font-size="15" font-weight="800" fill="currentColor">k 전송</text>
+            <text x="586" y="334" font-size="13" fill="currentColor">ZMQ :5580, 한 번만</text></g>
+          <g data-c="rec"><rect class="box" x="572" y="366" width="172" height="56" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="586" y="390" font-size="15" font-weight="800" fill="currentColor">rec 기록기</text>
+            <text x="586" y="410" font-size="13" fill="currentColor">telemetry npz, 30분</text></g>
+          <g data-c="sonic"><rect class="box" x="332" y="448" width="190" height="96" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+            <text x="346" y="476" font-size="15" font-weight="800" fill="currentColor">T1 SONIC deploy</text>
+            <text x="346" y="498" font-size="13" fill="currentColor">token → 관절 목표 (C++)</text>
+            <text x="346" y="520" font-size="13" fill="var(--mut)">끄기: 이 터미널에서 O</text></g>
+
+          <g data-c="robot">
+            <rect class="box" x="800" y="36" width="184" height="532" rx="10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 5" opacity=".55"/>
+            <text x="814" y="62" font-size="15" font-weight="800" fill="currentColor">G1 로봇 222</text>
+            <circle cx="892" cy="118" r="30" fill="var(--line)" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="874" y="108" width="36" height="14" rx="4" fill="currentColor"/>
+            <circle cx="883" cy="115" r="3" fill="var(--bg)"/><circle cx="901" cy="115" r="3" fill="var(--bg)"/>
+            <text x="838" y="172" font-size="12" fill="currentColor">머리 RealSense D435i</text>
+            <rect x="858" y="186" width="68" height="120" rx="14" fill="var(--line)" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M926 200 L956 250 L948 300" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+            <path d="M936 300 h28 M936 300 v-10 M964 300 v-12" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="944" y="270" width="10" height="24" rx="3" fill="#59b4ff" stroke="currentColor"/>
+            <text x="900" y="330" font-size="12" fill="currentColor">오른손 Dex3</text>
+            <path d="M858 200 L836 260 L842 300" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+            <path d="M874 306 L868 420 M910 306 L916 420" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+            <rect x="842" y="430" width="100" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            <text x="852" y="455" font-size="12" fill="currentColor">모터 + Dex3 손</text>
+          </g>
+
+          <g data-e="vlm"><path d="M332 130 C300 130 290 160 254 160" fill="none" stroke="currentColor" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="262" y="96" font-size="12" fill="currentColor">프레임 → JSON 답</text></g>
+          <g data-e="vla"><path d="M332 320 C290 320 290 390 254 390" fill="none" stroke="currentColor" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="258" y="298" font-size="12" fill="currentColor">관측 → chunk 40×78</text></g>
+          <g data-e="rpc"><line x1="427" y1="178" x2="427" y2="260" stroke="currentColor" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="436" y="224" font-size="12" fill="currentColor">RPC (ipc 소켓)</text></g>
+          <g data-e="verd"><line x1="524" y1="133" x2="570" y2="133" stroke="currentColor" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="526" y="124" font-size="12" fill="currentColor">trial</text></g>
+          <g data-e="cam"><path d="M860 128 C780 150 790 237 746 237" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+            <path d="M572 245 C545 255 545 285 524 290" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+            <text x="766" y="196" font-size="12" fill="currentColor">RGB-D</text>
+            <text x="526" y="272" font-size="12" fill="currentColor">RGB</text></g>
+          <g data-e="key"><line x1="572" y1="318" x2="524" y2="318" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+            <text x="540" y="310" font-size="12" fill="currentColor">k</text></g>
+          <g data-e="pose"><line x1="390" y1="360" x2="390" y2="446" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+            <text x="300" y="398" font-size="12" fill="currentColor">pose v4</text><text x="300" y="414" font-size="12" fill="currentColor">50 Hz :5556</text></g>
+          <g data-e="dbg"><line x1="470" y1="446" x2="470" y2="360" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+            <text x="478" y="398" font-size="12" fill="currentColor">상태·토크</text><text x="478" y="414" font-size="12" fill="currentColor">:5557</text>
+            <path d="M524 470 C548 470 548 410 570 404" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/></g>
+          <g data-e="dds"><path d="M524 512 C660 512 700 450 840 450" fill="none" stroke="currentColor" stroke-width="2.4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="590" y="540" font-size="12" fill="currentColor">DDS (enP8p1s0): 관절 명령 ↔ 상태</text></g>
+        </svg>
+        <figcaption>로봇 PC2가 카메라, 제어, 루프 진행을 모두 맡고, 워크스테이션은 무거운 추론 두 가지만 맡는다. 시간 비교는 모두 PC2 시계 하나로 한다.</figcaption>
+      </figure>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+
+    <h3 style="margin-top:34px">trial 하나의 시간 (12-08 pr21-1208-r1 중앙값과 코드의 고정값)</h3>
+    <div class="tl" id="tl"></div>
+  </div>
+</section>
+
+<section class="band" id="parts" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>구성 요소 9개</h2>
+    <p class="lead">각 요소가 어디서 돌고, 무엇을 받아 무엇을 내보내는지. 명령 전체는 <code>/home/jihun/aix-1223/222-bottle/handover_panes.sh</code>와 <code>start_servers.sh</code>에 있다.</p>
+    <div class="comp" id="comp"></div>
+  </div>
+</section>
+
+<section class="band flow" id="flow">
+  <div class="wrap">
+    <h2>연결마다 오가는 데이터</h2>
+    <table class="stack">
+      <thead><tr><th>보내는 쪽 → 받는 쪽</th><th>통로</th><th>내용</th><th>주기</th></tr></thead>
+      <tbody id="flowRows"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band" id="rules" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>로봇이 다음 단계로 넘어가는 규칙</h2>
+    <p class="lead">모든 값은 소스에서 읽었다 (runner <code>93c7afd</code>, native <code>f192d29</code>).</p>
+    <div class="rules">
+      <section>
+        <h3>1. trial 시작: VLM re-arm</h3>
+        <ul>
+          <li>runner가 0.6~0.8 s마다 카메라 한 장을 VLM에 보낸다.</li>
+          <li>조건: <b>세워진 물병이 케이스 위에 있고, 어떤 손도 물병에 닿지 않음.</b> 서로 다른 프레임에서 "yes"가 두 번 나와야 시작한다.</li>
+          <li>직전 trial이 "handover complete"이면 물병만 본다. 다른 이유로 끝났으면 <b>빈 케이스를 먼저</b> 확인한다.</li>
+        </ul>
+        <blockquote>You see the head camera of a humanoid robot looking down at a black case. Answer only with JSON {"bottle_upright_on_case", "hand_at_bottle"} …</blockquote>
+      </section>
+      <section>
+        <h3>2. trial 끝: 손 감지기</h3>
+        <ul>
+          <li>오른손 Dex3 7관절의 평균값을 본다. 펼침 ≈ 0, 물병을 쥠 ≈ 0.38.</li>
+          <li>평균이 0.19보다 크면 "쥠". 펼친 것을 본 뒤 <b>0.5 s 이상 쥐고</b>, 다시 <b>1 s 펼치면</b> "handover complete".</li>
+          <li>trial마다 한 번만 판정한다. 성공 판정이 아니라 감지기의 보고다.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>3. 가져감: 팔 토크 감지기</h3>
+        <ul>
+          <li>trial 끝의 0.5 s 토크 중앙값이 기준이다(흔들리면 손을 내민 뒤 안정된 1 s).</li>
+          <li>어깨·팔꿈치가 0.8 / 0.45 N·m 풀리거나, 손목 yaw가 0.35 N·m 떨어진 상태가 <b>1 s 계속</b>되면 가져간 것으로 본다.</li>
+          <li>운영자 Enter도 같은 일을 한다. 카메라만으로 하는 판정은 오답이 있어 꺼 두었다.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>4. episode 안전장치 (guard)</h3>
+        <ul>
+          <li><b>끝냄:</b> 30 s 경과, 새 chunk가 1 s 없음, 팔 관절 6 rad/s 초과, 학습 범위 밖 0.15 rad 초과.</li>
+          <li><b>멈춤(freeze):</b> 로봇 상태 0.2 s 지연, 카메라 0.5 s 지연, deploy가 보낸 token을 0.5 s 동안 되돌려주지 않음(다른 명령원이 있다는 뜻).</li>
+          <li>freeze는 마지막 자세를 유지한다. T3에서 "clear?"에 답하면 이어서 간다.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>5. 정책 실행 방식</h3>
+        <ul>
+          <li>입력: 28차원 상태, 머리 RGB 480×640, 문장 "pick drink bottle from the table and handover".</li>
+          <li>출력: 40 step × 78 (SONIC token 64 + Dex3 손 목표 14). 0.4 s마다 새로 요청한다.</li>
+          <li>새 chunk는 실제로 보낸 token에 맞춰 시작점을 옮기고(1 s에 걸쳐 감쇠), 손은 0.3 s 동안 섞는다. token 한 step 변화는 0.05로 제한한다.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>6. 정지</h3>
+        <ul>
+          <li>take-over 뒤에는 T3의 Enter가 정지다(게이트 질문 제외). 로봇은 마지막 명령을 유지한다.</li>
+          <li>"clear?"에서 첫 1 s의 입력은 무시한다. 급하게 두 번 누른 것이 재개로 읽히지 않게 하기 위해서다.</li>
+          <li>T2를 Ctrl-C로 끄는 것은 정지가 아니다. deploy가 마지막 자세를 계속 유지한다.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ops">
+  <div class="wrap">
+    <h2>운영자가 누르는 순서</h2>
+    <p class="lead">명령은 pane에 입력만 되어 있고, 운영자가 Enter를 눌러야 실행된다. 로봇은 gantry나 줄로 받친다.</p>
+    <ol class="ops" id="opsList"></ol>
+  </div>
+</section>
+
+<section class="band ver" id="versions" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>버전과 파일 위치</h2>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>무엇</th><th>버전</th><th>위치</th></tr></thead>
+      <tbody id="verRows"></tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="band res" id="results">
+  <div class="wrap">
+    <h2>로봇에서 실제로 낸 결과</h2>
+    <p class="lead">성공률은 판정 콘솔(T4)의 운영자 판정으로 센다. 판정을 입력하지 않은 세션은 감지기 보고만 있다.</p>
+    <div id="resBars"></div>
+    <p style="font-size:14px;color:var(--mut)">결과 폴더: <code>/mnt/data/jihun/g1_eval_sessions/</code> 아래 <code>…_20261026_1104</code>, <code>…_20261208_pr21</code>, <code>…_20261208_repro1029</code>. 각 폴더에 README가 있다.</p>
+  </div>
+</section>
+
+<section class="band warn" id="limits">
+  <div class="wrap">
+    <h2>알고 써야 할 한계</h2>
+    <ul>
+      <li><b>harness의 k는 토글이다.</b> 루프 밖에서 두 번째 k를 보내면 SONIC이 종료되고 관절이 damping이 되어 로봇이 주저앉을 수 있다. 그래서 k pane은 <code>send_k_once.py</code>를 쓴다. 실제 harness와 함께 쓰는 것은 12/18 리허설이 처음이다.</li>
+      <li><b>SONIC은 T1 터미널의 O로만 끈다</b> (행사 규칙).</li>
+      <li>정책 서버를 다시 띄우면 T2도 다시 띄워야 한다. harness는 서버 모델을 처음 연결할 때 한 번만 확인한다.</li>
+      <li>정책 서버는 GPU 메모리 9.4 GB를 쓴다. 12 GB GPU가 거의 비어 있어야 뜬다. 로드에 약 6분, VLM은 2~7분이 걸린다.</li>
+      <li>ready 자세의 로봇 손을 VLM이 사람 손으로 읽을 수 있다. 아무도 없는데 "no hand_at_bottle"이 계속되면 멈추고 기록한다.</li>
+      <li>사람이 손바닥을 밀어 올리며 물병을 가져가면 토크 감지기가 너무 일찍 반응할 수 있다. 물병은 깔끔하게 가져간다.</li>
+      <li>케이스는 팔이 ready로 올라간 뒤에 들여놓고, "lower?" 전에 치운다. SONIC의 서 있는 자세는 손이 책상 높이 케이스 안으로 들어간다.</li>
+      <li>춤 → 물병 연계는 오프라인 대역 시험만 통과했고 로봇에서는 해 보지 않았다.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+const stages=[
+ {id:'all',name:'전체',when:'',c:[],e:[],t:'',li:['워크스테이션: 추론 서버 2개 (VLM, VLA).','PC2: 카메라, SONIC, harness, k 전송, 기록기, loop runner, 판정 콘솔.','로봇: 머리 카메라, 팔과 다리 모터, Dex3 손.','단계 버튼을 누르면 그 단계에서 일하는 부분만 강조된다.']},
+ {id:'boot',name:'1 서버 준비',when:'시작 20분 전',c:['vlm','vla'],e:[],li:['start_servers.sh가 두 서버를 tmux vlm, policy에서 띄운다.','인터넷 없이 로컬 파일만 읽는다 (HF_HUB_OFFLINE=1).','check_vlm.py는 "Red", check_policy.py는 PASS가 나와야 한다.']},
+ {id:'start',name:'2 로봇 기동',when:'T0 → T1 → T2 → k',c:['cam','sonic','harness','key','robot','rec'],e:['cam','key','dds','dbg'],li:['T0 카메라가 30 FPS로 돈다.','T1 SONIC이 Init Done을 찍고 자세를 유지한다.','T2 harness가 뜨고 :5580 키를 구독한다.','k 한 번: SONIC 제어 루프가 PLANNER 모드로 시작해 로봇이 선다.','rec가 SONIC 상태와 토크를 30분 기록한다.']},
+ {id:'raise',name:'3 take-over, 팔 올림',when:'T3 게이트 4개',c:['runner','harness','sonic','robot'],e:['rpc','pose','dds'],li:['T3가 "deploy ready?", "robot in position?"을 묻는다.','take-over: planner token 1 s 뒤 POSE 모드로 바꿔 선 자세를 잡는다.','"start loop?", "raise?" 뒤 녹화된 경로로 오른팔을 ready 자세까지 올린다.','이제 케이스를 들여놓는다.']},
+ {id:'rearm',name:'4 물병 확인',when:'중앙값 2.3 s',c:['runner','vlm','cam','harness'],e:['vlm','rpc','cam'],li:['runner가 harness에서 최신 프레임을 받아 VLM에 묻는다.','세워진 물병 + 손 없음이 서로 다른 프레임에서 두 번 나오면 trial 시작.','VLM 호출이 실패하면 failure 줄이 찍히고 기다린다.']},
+ {id:'episode',name:'5 집고 내밀기',when:'episode 중앙값 8.2 s, 상한 30 s',c:['harness','vla','sonic','cam','robot'],e:['vla','pose','dbg','cam','dds'],li:['ready 자세 1.5 s 유지 → 첫 chunk → 1 s blend → 정책 episode.','harness가 0.4 s마다 관측(상태 28D + RGB)을 :5571에 보내고 40 step chunk를 받는다.','50 Hz로 token 64 + 손 14를 SONIC에 보낸다. SONIC이 관절 명령으로 바꿔 DDS로 모터에 보낸다.','guard가 매 tick 검사하고, 손 감지기가 쥠 → 놓음을 보면 trial을 끝낸다.']},
+ {id:'take',name:'6 사람이 가져감',when:'중앙값 2.9 s',c:['harness','sonic','robot','runner'],e:['dbg','rpc','dds'],li:['팔은 내민 자세를 유지한다. T3는 "bottle taken?"을 띄운다.','harness가 SONIC의 motor_torque로 팔이 가벼워진 것을 1 s 보면 가져간 것으로 본다.','감지가 안 되면 운영자가 Enter를 누른다.','팔이 1 s에 걸쳐 ready 자세로 돌아간다.']},
+ {id:'score',name:'7 판정',when:'trial마다',c:['verdict','runner'],e:['verd'],li:['T4에서 s(성공), f 번호(실패), r(다시), e(이번 trial 뒤 종료).','입력 즉시 results.jsonl에 한 줄이 쌓인다. 로봇은 움직이지 않는다.','trial이 남아 있으면 4로 돌아간다.']},
+ {id:'end',name:'8 끝내기',when:'"lower?" → O',c:['runner','harness','sonic','robot'],e:['rpc','pose','dds'],li:['케이스를 치운 뒤 "lower?"에 답한다. 팔이 내려오고 PLANNER로 돌아간다.','T1에서 O를 눌러 SONIC을 끈다 (관절 힘이 빠진다).','T2 → rec → T0 순서로 Ctrl-C.']}
+];
+
+const svg=document.getElementById('sys');
+const panel=document.getElementById('panel');
+const stepsEl=document.getElementById('steps');
+stepsEl.innerHTML=stages.map((s,i)=>`<button type="button" id="st-${s.id}" data-i="${i}" aria-pressed="false">${esc(s.name)}</button>`).join('');
+function show(i){
+  const s=stages[i];
+  stepsEl.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  svg.classList.toggle('dim',s.id!=='all');
+  svg.querySelectorAll('[data-c]').forEach(g=>g.classList.toggle('on',s.c.includes(g.dataset.c)));
+  svg.querySelectorAll('[data-e]').forEach(g=>g.classList.toggle('on',s.e.includes(g.dataset.e)));
+  panel.innerHTML=`<h3>${esc(s.name.replace(/^\d /,''))}</h3>${s.when?`<p class="when">${esc(s.when)}</p>`:''}<ul>${s.li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  cur=i;
+}
+let cur=0;
+stepsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+stepsEl.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  e.preventDefault();
+  const n=(cur+(e.key==='ArrowRight'?1:-1)+stages.length)%stages.length;
+  show(n);document.getElementById('st-'+stages[n].id).focus();
+});
+show(0);
+
+const segs=[
+ ['물병 확인',2.3,'#8a8a8a'],['ready 유지',1.5,'#b0472e'],['첫 chunk',0.2,'#d9542f'],['blend',1.0,'#e8613a'],['정책 episode',8.2,'#ff4a1c'],['가져감 대기',2.9,'#3d3d3d'],['ready 복귀',1.0,'#6b6b6b']
+];
+const tot=segs.reduce((a,s)=>a+s[1],0);
+document.getElementById('tl').innerHTML=`<div class="row" role="img" aria-label="trial 하나 약 ${tot.toFixed(1)}초: 물병 확인 2.3, ready 유지 1.5, 첫 chunk 0.2, blend 1.0, 정책 episode 8.2, 가져감 대기 2.9, ready 복귀 1.0초">${segs.map(s=>`<div class="seg" style="width:${s[1]/tot*100}%;background:${s[2]}">${s[1]>=1.4?esc(s[1]+' s'):''}</div>`).join('')}</div><div class="keys">${segs.map(s=>`<span><i style="background:${s[2]}"></i>${esc(s[0])} ${s[1]} s</span>`).join('')}</div><p style="font-size:14px;color:var(--mut);margin-top:8px">물병이 보인 때부터 내밀 때까지 13.2 s, 다음 물병까지 약 ${tot.toFixed(0)} s. 첫 chunk 0.2 s는 확인 시험의 정책 왕복 시간(0.2~0.27 s)이다.</p>`;
+
+const comps=[
+ {n:'VLM 서버',w:'워크스테이션 GPU 0 · :8301 · tmux vlm',d:'카메라 한 장을 보고 JSON으로 답한다: 세워진 물병이 있는가, 손이 닿았는가, 케이스가 비었는가, 물병이 로봇 손 위에 있는가.',i:'PNG 프레임 + 질문 (OpenAI 형식 HTTP)',o:'JSON 참/거짓',c:'scripts/g1_local_vlm_server.py (VoLoAgent), 모델 Qwen3-VL-4B-Instruct (snap HF 캐시)',r:'메모리 약 9 GB, --min-free-gb 9. 로드 2~7분.'},
+ {n:'VLA 정책 서버 s08',w:'워크스테이션 GPU 1 · :5571 · tmux policy',d:'물병을 집어 오른손 바닥에 올려 내미는 동작을 만든다. 10-22에 기준 모델로 정했다 (단독 시험 9/10).',i:'28D 상태, 머리 RGB 480×640, 작업 문장',o:'chunk 40 × 78 (SONIC token 64 + Dex3 14)',c:'lerobot examples/g1_dex3_training/sonic_policy_server.py, 체크포인트 /mnt/data/jihun/g1_models/wbt_groot_handover261015_he_full/pretrained_model',r:'bf16 backbone, noise 0. 9.4 GB, 로드 약 6분.'},
+ {n:'T0 카메라 서버',w:'PC2 · :5555',d:'머리 RealSense D435i의 영상을 ZMQ로 낸다. harness가 이것을 받아 정책과 VLM에 쓴다.',i:'USB RealSense (depth 켬)',o:'RGB 프레임, 30 FPS',c:'~/GR00T-WholeBodyControl, .venv_camera, gear_sonic.camera.composed_camera',r:'harness venv에는 pyrealsense2가 없어 따로 venv를 쓴다.'},
+ {n:'T1 SONIC deploy',w:'PC2 · C++ · 입력 :5556, 출력 :5557',d:'SONIC token을 전신 관절 목표로 바꿔 DDS로 모터에 보낸다. 모터를 직접 움직이는 유일한 프로세스다.',i:'command(start, stop, planner), pose v4 token + 손 관절',o:'g1_debug: 관절 상태, motor_torque, token_state',c:'~/GR00T-WholeBodyControl-deploy-20261027/gear_sonic_deploy, policy/sonic_v1_1, planner_sonic.onnx',r:'--input-type zmq_manager --harness-planner-hold. 끄기는 이 터미널의 O.'},
+ {n:'T2 native harness',w:'PC2 · Python · RPC ipc:///tmp/volo-g1-harness.sock',d:'50 Hz 제어 루프. 정책 chunk를 받아 token으로 이어 붙이고, guard와 손 감지기, 토크 감지기를 돌리고, trial 파일을 쓴다.',i:'카메라, SONIC 상태, 정책 chunk, runner RPC, :5580 키',o:'pose v4 → SONIC, 상태와 프레임 → runner',c:'gear_sonic.scripts.run_vla_inference, utils/inference/loop_control.py, loop_episode.py',r:'k는 토글이다. 루프 밖 두 번째 k는 SONIC을 끈다.'},
+ {n:'k 전송 (send_k_once.py)',w:'워크스테이션에서 ssh로 PC2에 실행 · :5580',d:'harness가 controller_running: false라고 답할 때만 k를 한 번 보낸다. 이미 켜져 있거나 답이 없으면 보내지 않고 이유를 출력한다.',i:'harness status',o:'키 k 한 개',c:'/home/jihun/aix-1223/222-bottle/send_k_once.py',r:'가짜 harness로만 시험했다. 실제는 12/18이 처음.'},
+ {n:'rec 기록기',w:'PC2',d:'SONIC의 g1_debug를 30분 동안 npz로 저장한다. 팔 올림과 내림 경로를 나중에 확인하는 데 쓴다.',i:'g1_debug (:5557)',o:'telemetry-<세션>.npz, recorder 로그',c:'loop 폴더의 g1_record_telemetry.py',r:'같은 파일에 두 기록기가 쓰지 못하게 막는다.'},
+ {n:'T3 loop runner',w:'PC2 · Python',d:'루프의 진행자. 게이트를 묻고, take-over, 팔 올림, 물병 확인, trial, 가져감, 내림을 차례로 시킨다. Enter가 정지다.',i:'harness 상태와 프레임, VLM 답, 키보드',o:'loop_* RPC 호출, 세션 폴더의 이벤트 기록',c:'vlm_orchestrator/harness/g1/cli.py, loop.py, rearm_monitor.py',r:'runner가 죽으면 2 s 안에 로봇이 freeze되고, 같은 세션 폴더로 이어받는다.'},
+ {n:'T4 판정 콘솔',w:'PC2 · Python',d:'운영자가 trial마다 성공과 실패를 입력한다. 성공률은 여기서만 나온다.',i:'키보드 (s, f 번호, r, e, c)',o:'results.jsonl, redo.jsonl',c:'vlm_orchestrator.harness.g1.cli verdict',r:'실패 번호 1 못 닿음, 2 잡기 실패, 3 떨어뜨림, 4 다른 물체, 5 충돌, 6 멈춤, 7 안전 정지, 8 기타.'}
+];
+document.getElementById('comp').innerHTML=comps.map(c=>`<article><h3>${esc(c.n)}</h3><p class="where">${esc(c.w)}</p><p>${esc(c.d)}</p><dl><dt>입력</dt><dd>${esc(c.i)}</dd><dt>출력</dt><dd>${esc(c.o)}</dd><dt>코드</dt><dd><code>${esc(c.c)}</code></dd><dt>주의</dt><dd>${esc(c.r)}</dd></dl></article>`).join('');
+
+const flows=[
+ ['RealSense → T0','USB','RGB-D 영상','30 FPS'],
+ ['T0 → T2 harness','ZMQ tcp :5555','RGB 프레임 (정책과 VLM 입력)','30 FPS'],
+ ['T2 → VLA 서버','ZMQ tcp 192.168.0.62:5571','28D 상태 + RGB 480×640 + 작업 문장 → chunk 40×78','0.4 s마다'],
+ ['T2 → T1 SONIC','ZMQ localhost:5556','pose v4: token 64 + Dex3 손 7+7, command 토픽(start, planner)','50 Hz'],
+ ['T1 SONIC → T2, rec','ZMQ PUB :5557 (g1_debug)','관절 상태, motor_torque, token_state','제어 주기'],
+ ['T1 SONIC ↔ 모터','DDS (enP8p1s0)','관절 명령과 상태','제어 주기'],
+ ['T3 ↔ T2','RPC ipc:///tmp/volo-g1-harness.sock','loop_take_over, loop_raise, loop_trial, loop_to_ready, loop_freeze, status, observe','20 Hz 조회'],
+ ['T3 → VLM 서버','HTTP 192.168.0.62:8301/v1','프레임 1장 + JSON 질문 → 참/거짓','0.6~0.8 s마다'],
+ ['k 전송 → T2','ZMQ XPUB 127.0.0.1:5580','키 문자 (k, 복구 때 i)','세션당 한 번'],
+ ['T4 → 세션 폴더','파일','results.jsonl 한 줄','trial마다']
+];
+document.getElementById('flowRows').innerHTML=flows.map(r=>`<tr>${r.map((x,i)=>`<td>${i===1?`<code>${esc(x)}</code>`:esc(x)}</td>`).join('')}</tr>`).join('');
+
+const ops=[
+ ['워크스테이션 점검','GPU 2개, 드라이버 580.196, /mnt/data 마운트, IP 192.168.0.62/24.'],
+ ['서버 시작과 점검','start_servers.sh → 로그에서 "serving qwen3-vl-4b"와 "ready on port 5571" → check_vlm.py, check_policy.py.'],
+ ['로봇 연결 점검','PC2에서 :8301, :5571에 닿는지, 남은 pipeline 프로세스가 없는지 본다.'],
+ ['pane 만들기','handover_panes.sh 10 → tmux attach -t g1-handover → window 222. 세션 이름을 적어 둔다.'],
+ ['T0 → T1 → T2','카메라 30 FPS, SONIC Init Done, harness 시작 로그가 멈출 때까지.'],
+ ['k pane 한 번','"k sent" 뒤 controller_running: true, policy_ready: true.'],
+ ['rec → T3 → T4','T3 게이트에 답하고, 팔이 올라가면 케이스와 물병을 놓는다. T4에 trial마다 판정.'],
+ ['끝내기','케이스 치움 → "lower?" → T1에서 O → T2, rec, T0 Ctrl-C → tmux kill-session.']
+];
+document.getElementById('opsList').innerHTML=ops.map(o=>`<li><div><b>${esc(o[0])}</b><br>${esc(o[1])}</div></li>`).join('');
+
+const vers=[
+ ['loop runner (VoLoAgent)','93c7afd (tag g1-loop-final-20261028)','PC2 ~/GR00T-WholeBodyControl-loop-repro1029-20261208 (12/18 기본)'],
+ ['native harness (GR00T-WholeBodyControl fork)','f192d29','같은 폴더의 gear_sonic'],
+ ['다른 loop 폴더','VoLoAgent d3abce5 + native 6a92e49 (PR #21)','PC2 ~/GR00T-WholeBodyControl-loop-20261203 (pr21-1208-r1 10/10)'],
+ ['SONIC deploy 빌드','e182107 (10-27, motor_torque 포함)','PC2 ~/GR00T-WholeBodyControl-deploy-20261027'],
+ ['harness venv','10-22','PC2 ~/GR00T-WholeBodyControl-harness-20261022/venv'],
+ ['세션 프로필','policy_host 192.168.0.62, port 5571, checkpoint_verified true','loop 폴더의 session-profile.yaml'],
+ ['VLM 모델','Qwen3-VL-4B-Instruct ebb281ec','~/snap/alacritty/common/.cache/huggingface/hub'],
+ ['VLA 모델','s08 groot_handover261015_he_full','/mnt/data/jihun/g1_models/wbt_groot_handover261015_he_full'],
+ ['재현 절차서','12-09','/mnt/data/jihun/reboot-backup-20261209/gulper-7e/handover/RUNBOOK.md'],
+ ['원본 runbook','PR #13 branch','VoLoAgent .worktrees/g1-harness/docs/instructions/g1-autonomous-loop-runbook.md'],
+ ['행사용 스크립트','12-16','/home/jihun/aix-1223/222-bottle/ (git 저장소 아님)']
+];
+document.getElementById('verRows').innerHTML=vers.map(r=>`<tr>${r.map((x,i)=>`<td>${i===0?`<b>${esc(x)}</b>`:i===2?`<code>${esc(x)}</code>`:esc(x)}</td>`).join('')}</tr>`).join('');
+
+const res=[
+ ['r41','위치 5곳 × 2회',10,10,false],
+ ['r42','같은 조건',9,10,false],
+ ['pr21-1208-r1','12-08, 위치 1곳 × 10회',10,10,false],
+ ['재현 3세션','12-08/09, 판정 입력 없음',28,30,true]
+];
+document.getElementById('resBars').innerHTML=res.map(r=>`<div class="bar"><div><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><div class="track"><div class="fill${r[4]?' un':''}" style="width:${r[2]/r[3]*100}%"></div></div><div class="num">${r[2]}/${r[3]}</div></div>`).join('')+'<p style="font-size:14px;color:var(--mut)">빗금: "handover complete" 감지기 보고 수. 2개는 운영자 정지. 성공 판정이 아니다.</p>';
+}
+</script>
+</body>
+</html>
